@@ -8,29 +8,27 @@ import uk.co.qualitycode.utils.functional.function.FunctionWithExceptionDeclarat
 import uk.co.qualitycode.utils.functional.monad.Option;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Optional;
 import java.util.Spliterator;
 import java.util.Spliterators;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 import static java.util.Objects.isNull;
 import static java.util.Objects.requireNonNull;
+import static uk.co.qualitycode.utils.functional.Checks.notNull;
 
 /**
  * Herein are contained some standard algorithms from functional programming.
@@ -41,67 +39,35 @@ public final class Functional {
     private Functional() {
     }
 
-    public static class ConvertFlatMapVavrOptionToFlatMapOptional {
-        /**
-         * So you have a flatmap function that returns an Option but you want to stream through java.util? Never fear,
-         * functional-utils are here.
-         *
-         * @param tfm the function that returns an io.vavr.control.Option you want to use
-         * @param <T> the input type of the conversion function
-         * @param <R> the underlying type of the resultant type of the conversion function
-         * @return a function that takes T and returns Optional R
-         */
-        public static <T, R> Function<T, Optional<R>> convert(final Function<T, io.vavr.control.Option<R>> tfm) {
-            notNull(tfm, "convert(Function<T,Option<R>>)", "tfm");
-            return t -> Option.of(tfm.apply(t)).toJavaOptional();
+    /**
+     * Alias for {@link FlatMapConversions.ConvertFlatMapVavrOptionToFlatMapOptional}, kept so existing code continues to compile.
+     */
+    public static final class ConvertFlatMapVavrOptionToFlatMapOptional extends FlatMapConversions.ConvertFlatMapVavrOptionToFlatMapOptional {
+        private ConvertFlatMapVavrOptionToFlatMapOptional() {
         }
     }
 
-    public static class ConvertFlatMapOptionalToFlatMapVavrOption {
-        /**
-         * So you have a flatmap function that returns an Optional but you want to stream through vavr? Never fear,
-         * functional-utils are here.
-         *
-         * @param tfm the function that returns an Optional you want to use
-         * @param <T> the input type of the conversion function
-         * @param <R> the underlying type of the resultant type of the conversion function
-         * @return a function that takes T and returns io.vavr.control.Option R
-         */
-        public static <T, R> Function<T, io.vavr.control.Option<R>> convert(final Function<T, Optional<R>> tfm) {
-            notNull(tfm, "convert(Function<T,Optional<R>>)", "tfm");
-            return t -> Option.of(tfm.apply(t)).toVavrOption();
+    /**
+     * Alias for {@link FlatMapConversions.ConvertFlatMapOptionalToFlatMapVavrOption}, kept so existing code continues to compile.
+     */
+    public static final class ConvertFlatMapOptionalToFlatMapVavrOption extends FlatMapConversions.ConvertFlatMapOptionalToFlatMapVavrOption {
+        private ConvertFlatMapOptionalToFlatMapVavrOption() {
         }
     }
 
-    public static class ConvertFlatMapOptionalToFlatMapOption {
-        /**
-         * So you have a flatmap function that returns an Optional but you want to stream through the functions here? Never fear,
-         * functional-utils are here.
-         *
-         * @param tfm the function that returns an Optional you want to use
-         * @param <T> the input type of the conversion function
-         * @param <R> the underlying type of the resultant type of the conversion function
-         * @return a function that takes T and returns Option R
-         */
-        public static <T, R> Function<T, Option<R>> convert(final Function<T, Optional<R>> tfm) {
-            notNull(tfm, "convert(Function<T,Optional<R>>)", "tfm");
-            return t -> Option.of(tfm.apply(t));
+    /**
+     * Alias for {@link FlatMapConversions.ConvertFlatMapOptionalToFlatMapOption}, kept so existing code continues to compile.
+     */
+    public static final class ConvertFlatMapOptionalToFlatMapOption extends FlatMapConversions.ConvertFlatMapOptionalToFlatMapOption {
+        private ConvertFlatMapOptionalToFlatMapOption() {
         }
     }
 
-    public static class ConvertFlatMapVavrOptionToFlatMapOption {
-        /**
-         * So you have a flatmap function that returns a Vavr Option but you want to stream through the functions here? Never fear,
-         * functional-utils are here.
-         *
-         * @param tfm the function that returns an io.vavr.control.Option you want to use
-         * @param <T> the input type of the conversion function
-         * @param <R> the underlying type of the resultant type of the conversion function
-         * @return a function that takes T and returns Option R
-         */
-        public static <T, R> Function<T, Option<R>> convert(final Function<T, io.vavr.control.Option<R>> tfm) {
-            notNull(tfm, "convert(Function<T,Option<R>>)", "tfm");
-            return t -> Option.of(tfm.apply(t));
+    /**
+     * Alias for {@link FlatMapConversions.ConvertFlatMapVavrOptionToFlatMapOption}, kept so existing code continues to compile.
+     */
+    public static final class ConvertFlatMapVavrOptionToFlatMapOption extends FlatMapConversions.ConvertFlatMapVavrOptionToFlatMapOption {
+        private ConvertFlatMapVavrOptionToFlatMapOption() {
         }
     }
 
@@ -176,19 +142,17 @@ public final class Functional {
      * @return the folded value paired with those transformed elements which are Some
      */
     public static <A, B> Tuple2<A, List<B>> foldAndChoose(final BiFunction<A, B, Tuple2<A, Option<B>>> f, final A initialValue, final Iterable<B> input) {
+
         notNull(f, "foldAndChoose(BiFunction<A,B,Tuple2<A,Option<B>>,A,Iterable<B>)", "f");
         notNull(input, "foldAndChoose(BiFunction<A,B,Tuple2<A,Option<B>>,A,Iterable<B>)", "input");
-
-        final Tuple2<A, List<B>> initial = new Tuple2<>(initialValue, new ArrayList<>());
-        return fold((state, b) -> {
-                    final Tuple2<A, Option<B>> intermediate = f.apply(state._1, b);
-                    if (intermediate._2.isSome()) {
-                        state._2.add(intermediate._2.get());
-                    }
-                    return new Tuple2<>(intermediate._1, state._2);
+        final Tuple2<A, io.vavr.collection.List<B>> result = fold(
+                (state, b) -> {
+                    final Tuple2<A, Option<B>> next = f.apply(state._1, b);
+                    return new Tuple2<>(next._1, next._2.toVavrOption().fold(() -> state._2, state._2::prepend));
                 },
-                initial,
+                new Tuple2<>(initialValue, io.vavr.collection.List.<B>empty()),
                 input);
+        return new Tuple2<>(result._1, unmodifiable(result._2.reverse().iterator()));
     }
 
     /**
@@ -242,14 +206,10 @@ public final class Functional {
      * @throws java.lang.IllegalArgumentException if f or input are null
      */
     public static <A> Option<A> find(final Predicate<? super A> f, final Iterable<A> input) {
+
         notNull(f, "find(Predicate<A>,Iterable<A>)", "f");
         notNull(input, "find(Predicate<A>,Iterable<A>)", "input");
-
-        for (final A a : input) {
-            if (f.test((a)))
-                return Option.of(a);
-        }
-        return Option.none();
+        return Option.of(io.vavr.collection.Iterator.ofAll(input).find(f).getOrNull());
     }
 
     /**
@@ -282,15 +242,14 @@ public final class Functional {
      * @throws java.util.NoSuchElementException   if no element is found that satisfies the predicate
      */
     public static <A> int findIndex(final Predicate<A> f, final Iterable<? extends A> input) {
+
         notNull(f, "findIndex(Predicate<A>,Iterable<A>)", "f");
         notNull(input, "findIndex(Predicate<A>,Iterable<A>)", "input");
-
-        int pos = 0;
-        for (final A a : input)
-            if (f.test(a))
-                return pos;
-            else pos++;
-        throw new IllegalArgumentException();
+        return io.vavr.collection.Iterator.<A>ofAll(input)
+                .zipWithIndex()
+                .find(elementAndIndex -> f.test(elementAndIndex._1))
+                .map(Tuple2::_2)
+                .getOrElseThrow(() -> new IllegalArgumentException());
     }
 
     /**
@@ -327,14 +286,10 @@ public final class Functional {
      * @throws java.util.NoSuchElementException   if no element is found that satisfies the predicate
      */
     public static <A> Option<A> findLast(final Predicate<A> f, final List<? extends A> input) {
+
         notNull(f, "findLast(Predicate<A>,List<A>)", "f");
         notNull(input, "findLast(Predicate<A>,List<A>)", "input");
-
-        for (final A a : Iterators.reverse(input)) {
-            if (f.test(a))
-                return Option.of(a);
-        }
-        return Option.none();
+        return Option.of(io.vavr.collection.Iterator.<A>ofAll(Iterators.reverse(input)).find(f).getOrNull());
     }
 
     /**
@@ -367,15 +322,14 @@ public final class Functional {
      * @return the first non-None transformed element of the input sequence
      */
     public static <A, B> Option<B> pick(final Function<? super A, Option<B>> f, final Iterable<A> input) {
+
         notNull(f, "pick(Function<A,Option<B>>, Iterable<A>)", "f");
         notNull(input, "pick(Function<A,Option<B>>, Iterable<A>)", "input");
-
-        for (final A a : input) {
-            final Option<B> intermediate = f.apply(a); // which is, effectively, if(f(a)) return f(a), but without evaluating f twice
-            if (intermediate.isSome())
-                return intermediate;
-        }
-        return Option.none();
+        // The iterator is lazy, so f is evaluated only until the first Some, and only once per element.
+        return io.vavr.collection.Iterator.ofAll(input)
+                .<Option<B>>map(f)
+                .find(Option::isSome)
+                .getOrElse(Option.none());
     }
 
     /**
@@ -449,18 +403,14 @@ public final class Functional {
      * @throws java.lang.IllegalArgumentException if either input sequence is null or if the sequences have differing lengths.
      */
     public static <A, B> List<Tuple2<A, B>> zip(final Iterable<? extends A> input1, final Iterable<? extends B> input2) {
+
         notNull(input1, "zip(Iterable<A>,Iterable<B>)", "input1");
         notNull(input2, "zip(Iterable<A>,Iterable<B>)", "input2");
-
-        final List<Tuple2<A, B>> output = new ArrayList<>();
-        final Iterator<? extends A> l1_it = input1.iterator();
-        final Iterator<? extends B> l2_it = input2.iterator();
-
-        while (l1_it.hasNext() && l2_it.hasNext()) output.add(new Tuple2<>(l1_it.next(), l2_it.next()));
-        if (l1_it.hasNext() || l2_it.hasNext())
+        final io.vavr.collection.List<A> as = io.vavr.collection.List.ofAll(input1);
+        final io.vavr.collection.List<B> bs = io.vavr.collection.List.ofAll(input2);
+        if (as.size() != bs.size())
             throw new IllegalArgumentException("zip(Iterable<A>,Iterable<B>): Cannot zip two iterables with different lengths");
-
-        return Collections.unmodifiableList(output);
+        return unmodifiable(as.zip(bs).iterator());
     }
 
     /**
@@ -476,21 +426,12 @@ public final class Functional {
      * @throws java.lang.IllegalArgumentException if either input sequence is null or if the sequences have differing lengths.
      */
     public static <A, B> List<Tuple2<A, B>> zip(final Collection<? extends A> input1, final Collection<? extends B> input2) {
+
         notNull(input1, "zip(Collection<A>,Collection<B>)", "input1");
         notNull(input2, "zip(Collection<A>,Collection<B>)", "input2");
-        if (input1.size() != input2.size()) {
+        if (input1.size() != input2.size())
             throw new IllegalArgumentException("zip(Collection<A>,Collection<B>): The input sequences must have the same number of elements");
-        }
-
-        final Iterator<? extends A> l1_it = input1.iterator();
-        final Iterator<? extends B> l2_it = input2.iterator();
-
-        final List<Tuple2<A, B>> output = new ArrayList<>(input1.size());
-        while (l1_it.hasNext() && l2_it.hasNext()) output.add(new Tuple2<>(l1_it.next(), l2_it.next()));
-        if (l1_it.hasNext() || l2_it.hasNext())
-            throw new IllegalArgumentException("zip(Collection<A>,Collection<B>): The input sequences must have the same number of elements");
-
-        return Collections.unmodifiableList(output);
+        return unmodifiable(io.vavr.collection.Iterator.<A>ofAll(input1).zip(input2));
     }
 
     /**
@@ -508,27 +449,17 @@ public final class Functional {
      * @throws java.lang.IllegalArgumentException if any input sequence is null or if the sequences have differing lengths.
      */
     public static <A, B, C> List<Tuple3<A, B, C>> zip3(final Iterable<? extends A> input1, final Iterable<? extends B> input2, final Iterable<? extends C> input3) {
+
         notNull(input1, "zip3(Iterable<A>,Iterable<B>,Iterable<C>)", "input1");
         notNull(input2, "zip3(Iterable<A>,Iterable<B>,Iterable<C>)", "input2");
         notNull(input3, "zip3(Iterable<A>,Iterable<B>,Iterable<C>)", "input3");
-
-        final List<Tuple3<A, B, C>> output;
-        if (input1 instanceof Collection<?> && input2 instanceof Collection<?> && input3 instanceof Collection<?>) {
-            if (((Collection<?>) input1).size() != ((Collection<?>) input2).size())
-                throw new IllegalArgumentException("zip3(Iterable<A>,Iterable<B>,Iterable<C>): cannot zip three iterables with different lengths");
-
-            output = new ArrayList<>(((Collection<?>) input1).size());
-        } else output = new ArrayList<>();
-        final Iterator<? extends A> l1_it = input1.iterator();
-        final Iterator<? extends B> l2_it = input2.iterator();
-        final Iterator<? extends C> l3_it = input3.iterator();
-
-        while (l1_it.hasNext() && l2_it.hasNext() && l3_it.hasNext())
-            output.add(new Tuple3<>(l1_it.next(), l2_it.next(), l3_it.next()));
-        if (l1_it.hasNext() || l2_it.hasNext() || l3_it.hasNext())
+        final io.vavr.collection.List<A> as = io.vavr.collection.List.ofAll(input1);
+        final io.vavr.collection.List<B> bs = io.vavr.collection.List.ofAll(input2);
+        final io.vavr.collection.List<C> cs = io.vavr.collection.List.ofAll(input3);
+        if (as.size() != bs.size() || bs.size() != cs.size())
             throw new IllegalArgumentException("zip3(Iterable<A>,Iterable<B>,Iterable<C>): cannot zip three iterables with different lengths");
-
-        return Collections.unmodifiableList(output);
+        return unmodifiable(as.zip(bs).zip(cs).iterator()
+                .map(abc -> new Tuple3<>(abc._1._1, abc._1._2, abc._2)));
     }
 
     /**
@@ -543,24 +474,10 @@ public final class Functional {
      * @throws java.lang.IllegalArgumentException if the input sequence is null
      */
     public static <A, B> Tuple2<List<A>, List<B>> unzip(final Iterable<Tuple2<A, B>> input) {
+
         notNull(input, "unzip(Iterable<Tuple2<A,B>>)", "input");
-
-        final List<A> l1;
-        final List<B> l2;
-        if (input instanceof Collection<?>) {
-            final int size = ((Collection<?>) input).size();
-            l1 = new ArrayList<>(size);
-            l2 = new ArrayList<>(size);
-        } else {
-            l1 = new ArrayList<>();
-            l2 = new ArrayList<>();
-        }
-        for (final Tuple2<A, B> pair : input) {
-            l1.add(pair._1());
-            l2.add(pair._2());
-        }
-
-        return new Tuple2<>(Collections.unmodifiableList(l1), Collections.unmodifiableList(l2));
+        final io.vavr.collection.List<Tuple2<A, B>> pairs = io.vavr.collection.List.ofAll(input);
+        return new Tuple2<>(unmodifiable(pairs.iterator().map(Tuple2::_1)), unmodifiable(pairs.iterator().map(Tuple2::_2)));
     }
 
     /**
@@ -576,29 +493,13 @@ public final class Functional {
      * @throws java.lang.IllegalArgumentException if the input sequence is null
      */
     public static <A, B, C> Tuple3<List<A>, List<B>, List<C>> unzip3(final Iterable<Tuple3<A, B, C>> input) {
+
         notNull(input, "unzip3(Iterable<Tuple3<A,B,C>>)", "input");
-
-        final List<A> l1;
-        final List<B> l2;
-        final List<C> l3;
-        if (input instanceof Collection<?>) {
-            final int size = ((Collection<?>) input).size();
-            l1 = new ArrayList<>(size);
-            l2 = new ArrayList<>(size);
-            l3 = new ArrayList<>(size);
-        } else {
-            l1 = new ArrayList<>();
-            l2 = new ArrayList<>();
-            l3 = new ArrayList<>();
-        }
-
-        for (final Tuple3<A, B, C> triplet : input) {
-            l1.add(triplet._1());
-            l2.add(triplet._2());
-            l3.add(triplet._3());
-        }
-
-        return new Tuple3<>(Collections.unmodifiableList(l1), Collections.unmodifiableList(l2), Collections.unmodifiableList(l3));
+        final io.vavr.collection.List<Tuple3<A, B, C>> triplets = io.vavr.collection.List.ofAll(input);
+        return new Tuple3<>(
+                unmodifiable(triplets.iterator().map(Tuple3::_1)),
+                unmodifiable(triplets.iterator().map(Tuple3::_2)),
+                unmodifiable(triplets.iterator().map(Tuple3::_3)));
     }
 
     /**
@@ -674,14 +575,11 @@ public final class Functional {
      * @return a list of 'howMany' elements of type 'T' which were generated by the function 'f'
      */
     public static <T> List<T> init(final Function<Integer, T> f, final int howMany) {
+
         notNull(f, "init(Function<Integer,T>,int)", "f");
         if (howMany < 0)
             throw new IllegalArgumentException("init(Function<Integer,T>,int): howMany must be non-negative");
-
-        final List<T> output = new ArrayList<>(howMany);
-        for (int i = 1; i <= howMany; ++i)
-            output.add(f.apply(i));
-        return Collections.unmodifiableList(output);
+        return Collections.unmodifiableList(IntStream.rangeClosed(1, howMany).mapToObj(f::apply).collect(Collectors.toList()));
     }
 
     /**
@@ -748,13 +646,10 @@ public final class Functional {
      * @return a list of type B containing the transformed values.
      */
     public static <A, B> List<B> mapi(final BiFunction<Integer, A, ? extends B> f, final Iterable<? extends A> input) {
+
         notNull(f, "mapi(BiFunction<Integer,A,B>,Iterable<A>)", "f");
         notNull(input, "mapi(BiFunction<Integer,A,B>,Iterable<A>)", "input");
-        final List<B> output = new ArrayList<>();
-        int pos = 0;
-        for (final A a : input)
-            output.add(f.apply(pos++, a));
-        return Collections.unmodifiableList(output);
+        return mapIndexed(f, input);
     }
 
     /**
@@ -770,13 +665,10 @@ public final class Functional {
      * @return a list of type B containing the transformed values.
      */
     public static <A, B> List<B> mapi(final BiFunction<Integer, A, ? extends B> f, final Collection<? extends A> input) {
+
         notNull(f, "mapi(BiFunction<Integer,A,B>,Collection<A>)", "f");
         notNull(input, "mapi(BiFunction<Integer,A,B>,Collection<A>)", "input");
-        final List<B> output = new ArrayList<>(input.size());
-        int pos = 0;
-        for (final A a : input)
-            output.add(f.apply(pos++, a));
-        return Collections.unmodifiableList(output);
+        return mapIndexed(f, input);
     }
 
     /**
@@ -844,7 +736,7 @@ public final class Functional {
     /**
      * A Comparator that encapsulates {link=sorter} above
      */
-    public static Comparator<Integer> sorter = Functional::sorter;
+    public static final Comparator<Integer> sorter = Functional::sorter;
 
     /**
      * A wrapper around <tt>toString()</tt>
@@ -1084,23 +976,14 @@ public final class Functional {
      * @return a pair of lists, the first being the 'true' and the second being the 'false'
      */
     public static <A> Tuple2<List<A>, List<A>> partition(final Predicate<? super A> predicate, final Iterable<A> input) {
+
         notNull(predicate, "partition(Predicate<A>,Iterable<A>)", "predicate");
         notNull(input, "partition(Predicate<A>,Iterable<A>)", "input");
-        final List<A> left;
-        final List<A> right;
-        if (input instanceof Collection<?>) {
-            left = new ArrayList<>(((Collection<?>) input).size());
-            right = new ArrayList<>(((Collection<?>) input).size());
-        } else {
-            left = new ArrayList<>();
-            right = new ArrayList<>();
-        }
-        for (final A a : input)
-            if (predicate.test(a))
-                left.add(a);
-            else
-                right.add(a);
-        return new Tuple2<>(Collections.unmodifiableList(left), Collections.unmodifiableList(right));
+        final Map<Boolean, List<A>> partitioned = StreamSupport.stream(input.spliterator(), false)
+                .collect(Collectors.partitioningBy(predicate::test));
+        return new Tuple2<>(
+                Collections.unmodifiableList(partitioned.get(true)),
+                Collections.unmodifiableList(partitioned.get(false)));
     }
 
     /**
@@ -1148,6 +1031,7 @@ public final class Functional {
      * @return a list of Range objects
      */
     public static <T> List<Range<T>> partition(final Function<Integer, T> generator, final int howManyElements, final int howManyPartitions) {
+
         notNull(generator, "partition(Function<Integer,A>,int,int)", "generator");
         if (howManyElements <= 0)
             throw new IllegalArgumentException("partition(Function<Integer,A>,int,int): howManyElements must be positive");
@@ -1157,45 +1041,20 @@ public final class Functional {
         final int size = howManyElements / howManyPartitions;
         final int remainder = howManyElements % howManyPartitions;
 
-        assert size * howManyPartitions + remainder == howManyElements;
-
-        final Integer seed = 0;
-        final Function<Integer, Tuple2<T, Integer>> boundsCalculator = integer -> new Tuple2<>(
-                generator.apply(1 + (integer * size + (integer <= remainder ? integer : remainder))),
-                integer + 1);
-        final Predicate<Integer> finished = integer -> integer > howManyPartitions;
-
-        final Iterable<T> output = Lazy.unfold(boundsCalculator, finished, seed);
-
-        final Iterator<T> iterator = output.iterator();
-        if (!iterator.hasNext())
-            throw new IllegalStateException("Somehow we have no entries in our sequence of bounds");
-        T last = iterator.next();
-        final List<Range<T>> retval = new ArrayList<>(howManyPartitions);
-        for (int i = 0; i < howManyPartitions; ++i) {
-            if (!iterator.hasNext())
-                throw new IllegalStateException(String.format("Somehow we have fewer entries (%d) in our sequence of bounds than expected (%d)", i, howManyPartitions));
-            final T next = iterator.next();
-            retval.add(new Range<>(last, next));
-            last = next;
-        }
-        return retval;
-
-//        return Functional.Lazy.init(new Function<Integer, Range<T>>() {
-//
-//            public Range<T> apply(final Integer integer) {
-//// inefficient - the upper bound is computed twice (once at the end of an iteration and once at the beginning of the next iteration)
-//                return new Range<T>( // 1 + the value because the init function expects the control range to start from one.
-//                        generator.apply(1 + ((integer - 1) * size + (integer <= remainder + 1 ? integer - 1 : remainder))),
-//                        generator.apply(1 + (integer * size + (integer <= remainder ? integer : remainder))));
-//            }
-//        }, howManyPartitions);
+        // howManyPartitions + 1 bounds, each partition running from one bound to the next
+        final io.vavr.collection.List<T> bounds = io.vavr.collection.List.ofAll(Lazy.unfold(
+                (Integer integer) -> new Tuple2<>(
+                        generator.apply(1 + (integer * size + (integer <= remainder ? integer : remainder))),
+                        integer + 1),
+                integer -> integer > howManyPartitions,
+                0));
+        return unmodifiable(bounds.zip(bounds.tail()).iterator().map(pair -> new Range<>(pair._1, pair._2)));
     }
 
     /**
      * The Range class holds an inclusive lower bound and an exclusive upper bound. That is lower <= pos < upper
      */
-    public static class Range<T> {
+    public static final class Range<T> {
         private final T lowerBound;
         private final T upperExBound;
 
@@ -1248,15 +1107,9 @@ public final class Functional {
     }
 
     private static <A, B> List<B> chooseReducer(final Function<? super A, Option<B>> f, final Stream<A> input) {
-        return input.reduce(new ArrayList<>(), (state, a) -> {
-            final Option<B> intermediate = f.apply(a);
-            if (intermediate.isSome())
-                state.add(intermediate.get());
-            return state;
-        }, (t1, t2) -> {
-            t1.addAll(t2);
-            return t1;
-        });
+        return input
+                .flatMap(a -> f.apply(a).toJavaOptional().map(Stream::of).orElseGet(Stream::empty))
+                .collect(Collectors.toList());
     }
 
     /**
@@ -1327,12 +1180,10 @@ public final class Functional {
      * @return aggregated value
      */
     public static <A, B> A fold(final BiFunction<? super A, ? super B, ? extends A> folder, final A initialValue, final Iterable<B> input) {
+
         notNull(folder, "fold(BiFunction<A,B,A>,A,Iterable<B>)", "folder");
         notNull(input, "fold(BiFunction<A,B,A>,A,Iterable<B>)", "input");
-        A state = initialValue;
-        for (final B b : input)
-            state = folder.apply(state, b);
-        return state;
+        return io.vavr.collection.Iterator.ofAll(input).foldLeft(initialValue, folder);
     }
 
     // The JDK reduce() doesn't seem to be quite as broadly applicable because it accepts "A" and not "? super A"
@@ -1386,17 +1237,12 @@ public final class Functional {
      * unfold: (b -> (a, b)) -> (b -> Bool) -> b -> [a]
      */
     public static <A, B> List<A> unfold(final Function<? super B, Tuple2<A, B>> unspooler, final Predicate<? super B> finished, final B seed) {
+
         notNull(unspooler, "unfold(Function<B,Tuple2<A,B>>,Predicate<B>,B)", "unspooler");
         notNull(finished, "unfold(Function<B,Tuple2<A,B>>,Predicate<B>,B)", "finished");
-
-        B next = seed;
-        final List<A> results = new ArrayList<>();
-        while (!finished.test(next)) {
-            final Tuple2<A, B> t = unspooler.apply(next);
-            results.add(t._1());
-            next = t._2();
-        }
-        return results;
+        return unmodifiable(io.vavr.collection.Iterator.<B, A>unfoldRight(seed, b -> finished.test(b)
+                ? io.vavr.control.Option.none()
+                : io.vavr.control.Option.some(unspooler.apply(b))));
     }
 
     /**
@@ -1438,17 +1284,10 @@ public final class Functional {
      * unfold: (b -> (a, b)) -> (b -> Bool) -> b -> [a]
      */
     public static <A, B> List<A> unfold(final Function<? super B, Option<Tuple2<A, B>>> unspooler, final B seed) {
-        notNull(unspooler, "unfold(Function<B,Option<Tuple2<A,B>>>,B)", "unspooler");
 
-        B next = seed;
-        final List<A> results = new ArrayList<>();
-        while (true) {
-            final Option<Tuple2<A, B>> t = unspooler.apply(next);
-            if (t.isNone()) break;
-            results.add(t.get()._1());
-            next = t.get()._2();
-        }
-        return results;
+        notNull(unspooler, "unfold(Function<B,Option<Tuple2<A,B>>>,B)", "unspooler");
+        return unmodifiable(io.vavr.collection.Iterator.<B, A>unfoldRight(seed, b -> unspooler.apply(b).toVavrOption()
+                .map(t -> new Tuple2<A, B>(t._1, t._2))));
     }
 
     /**
@@ -1531,7 +1370,6 @@ public final class Functional {
         return keyFn -> valueFn -> toDictionary(keyFn, valueFn, input);
     }
 
-
     /**
      * toDictionary: given each element from the input sequence apply the keyFn and valueFn to generate a (key,value) pair.
      * The resulting dictionary (java.util.Map) contains all these pairs.
@@ -1568,17 +1406,16 @@ public final class Functional {
      * @param input input sequence
      * @param <T>   the type of the element in the input sequence
      * @return the last element from the input sequence
-     * @throws java.lang.IllegalArgumentException if the input sequence is null or empty
+     * @throws java.lang.NullPointerException     if the input sequence is null
+     * @throws java.lang.IllegalArgumentException if the input sequence is empty or contains a null
      */
     public static <T> T last(final Iterable<T> input) {
         notNull(input, "last(Iterable<T>)", "input");
-
-        T state = null;
-        for (final T element : input) {
-            notNull(element, "last(Iterable<T>): input must not contains nulls");
-            state = element;
-        }
-        return notNull(state, "last(Iterable<T>): input must not be empty");
+        // Nulls are rejected, so a null result can only mean there were no elements.
+        final T last = fold((state, element) -> io.vavr.control.Option.of(element)
+                .getOrElseThrow(() -> new IllegalArgumentException("last(Iterable<T>): input must not contains nulls")), (T) null, input);
+        return io.vavr.control.Option.of(last)
+                .getOrElseThrow(() -> new IllegalArgumentException("last(Iterable<T>): input must not be empty"));
     }
 
     /**
@@ -1624,9 +1461,7 @@ public final class Functional {
         if (howMany < 0) throw new IllegalArgumentException("take(int,Iterable<T>): howMany must not be negative");
         notNull(input, "take(int,Iterable<T>)", "input");
 
-        if (howMany == 0) return new ArrayList<>(0);
-
-        return StreamSupport.stream(input.spliterator(), false).limit(howMany).collect(Collectors.toList());
+        return Collections.unmodifiableList(StreamSupport.stream(input.spliterator(), false).limit(howMany).collect(Collectors.toList()));
     }
 
     /**
@@ -1642,9 +1477,7 @@ public final class Functional {
         if (howMany < 0) throw new IllegalArgumentException("take(int,List<T>): howMany must not be negative");
         notNull(input, "take(int,List<T>)", "input");
 
-        if (howMany == 0) return new ArrayList<>(0);
-
-        return input.stream().limit(howMany).collect(Collectors.toList());
+        return unmodifiableCopyOf(input.subList(0, Math.min(howMany, input.size())));
     }
 
     /**
@@ -1672,16 +1505,10 @@ public final class Functional {
      * @return a list
      */
     public static <T> List<T> takeWhile(final Predicate<? super T> predicate, final Iterable<T> input) {
+
         notNull(predicate, "takeWhile(Predicate<T>,Iterable<T>)", "predicate");
         notNull(input, "takeWhile(Predicate<T>,Iterable<T>)", "input");
-
-        final List<T> result = new ArrayList<>();
-        final Iterator<T> iterator = input.iterator();
-        T next;
-        while (iterator.hasNext() && predicate.test(next = iterator.next())) {
-            result.add(next);
-        }
-        return Collections.unmodifiableList(result);
+        return unmodifiable(io.vavr.collection.Iterator.ofAll(input).takeWhile(predicate));
     }
 
     /**
@@ -1697,16 +1524,7 @@ public final class Functional {
         notNull(predicate, "takeWhile(Predicate<T>,List<T>)", "predicate");
         notNull(input, "takeWhile(Predicate<T>,List<T>)", "input");
 
-        if (input.size() == 0) return new ArrayList<>();
-
-        for (int i = 0; i < input.size(); ++i) {
-            final T element = input.get(i);
-            if (!predicate.test(element)) {
-                if (i == 0) return new ArrayList<>();
-                return Collections.unmodifiableList(input.subList(0, i));
-            }
-        }
-        return Collections.unmodifiableList(input);
+        return unmodifiableCopyOf(input.subList(0, indexOfFirstFailure(predicate, input)));
     }
 
     /**
@@ -1755,11 +1573,7 @@ public final class Functional {
         if (howMany < 0) throw new IllegalArgumentException("skip(int,List<T>): howMany must not be negative");
         notNull(input, "skip(int,List<T>)", "input");
 
-        if (howMany == 0) return Collections.unmodifiableList(input);
-        final int outputListSize = input.size() - howMany;
-        if (outputListSize <= 0) return new ArrayList<>();
-
-        return Collections.unmodifiableList(input.subList(howMany, input.size()));
+        return unmodifiableCopyOf(input.subList(Math.min(howMany, input.size()), input.size()));
     }
 
     /**
@@ -1807,11 +1621,7 @@ public final class Functional {
         notNull(predicate, "skipWhile(Predicate<T>,List<T>)", "predicate");
         notNull(input, "skipWhile(Predicate<T>,List<T>)", "input");
 
-        for (int counter = 0; counter < input.size(); ++counter)
-            if (!predicate.test(input.get(counter)))
-                return Collections.unmodifiableList(input.subList(counter, input.size()));
-
-        return Collections.unmodifiableList(new ArrayList<>(0));
+        return unmodifiableCopyOf(input.subList(indexOfFirstFailure(predicate, input), input.size()));
     }
 
     /**
@@ -1870,12 +1680,10 @@ public final class Functional {
      * @return a list of type U containing the concatenated sequences of transformed values.
      */
     public static <T, U> List<U> flatMap(final Function<? super T, ? extends Iterable<U>> f, final Iterable<T> input) {
+
         notNull(f, "flatMap(Function<A,B>,Iterable<A>)", "f");
         notNull(input, "flatMap(Function<A,B>,Iterable<A>)", "input");
-        List<U> output = new ArrayList<>();
-        for (final T element : input)
-            output = Functional.concat(output, f.apply(element));
-        return Collections.unmodifiableList(output);
+        return unmodifiable(io.vavr.collection.Iterator.ofAll(input).flatMap(f));
     }
 
     /**
@@ -1891,12 +1699,10 @@ public final class Functional {
      * @return a list of type U containing the concatenated sequences of transformed values.
      */
     public static <T, U> List<U> flatMap(final Function<? super T, ? extends Iterable<U>> f, final Collection<T> input) {
+
         notNull(f, "flatMap(Function<A,B>,Collection<A>)", "f");
         notNull(input, "flatMap(Function<A,B>,Collection<A>)", "input");
-        List<U> output = new ArrayList<>(input.size());
-        for (final T element : input)
-            output = Functional.concat(output, f.apply(element));
-        return Collections.unmodifiableList(output);
+        return unmodifiable(io.vavr.collection.Iterator.ofAll(input).flatMap(f));
     }
 
     /**
@@ -1946,10 +1752,10 @@ public final class Functional {
                     counter++;
                     if (counter < howMany && !position.hasNext()) break;
                 }
-                return new Tuple2<>(output, () -> position);
+                return new Tuple2<>(Collections.unmodifiableList(output), () -> position);
             }
         }
-        return new Tuple2<>(output, input);
+        return new Tuple2<>(Collections.unmodifiableList(output), input);
     }
 
     /**
@@ -1965,24 +1771,13 @@ public final class Functional {
      * @return a java.util.Map containing a list of elements for each key
      */
     public static <T, U> Map<U, List<T>> groupBy(final Function<? super T, ? extends U> keyFn, final Iterable<T> input) {
+
         notNull(keyFn, "groupBy(Function<T,U>,Iterable<T>)", "keyFn");
         notNull(input, "groupBy(Function<T,U>,Iterable<T>)", "input");
-
-        final Map<U, List<T>> intermediateResults = new HashMap<>();
-        for (final T element : input) {
-            final U key = keyFn.apply(element);
-            if (intermediateResults.containsKey(key))
-                intermediateResults.get(key).add(element);
-            else {
-                final List<T> list = new ArrayList<>();
-                list.add(element);
-                intermediateResults.put(key, list);
-            }
-        }
-        final Map<U, List<T>> output = new HashMap<>(intermediateResults.size());
-        for (final Map.Entry<U, List<T>> entry : intermediateResults.entrySet())
-            output.put(entry.getKey(), Collections.unmodifiableList(entry.getValue()));
-        return Collections.unmodifiableMap(output);
+        return Collections.unmodifiableMap(io.vavr.collection.List.ofAll(input)
+                .<U>groupBy(keyFn)
+                .mapValues(group -> unmodifiable(group.iterator()))
+                .toJavaMap());
     }
 
     /**
@@ -2002,1345 +1797,18 @@ public final class Functional {
     }
 
     /**
-     * Lazily-evaluated implementations of various of the algorithms
-     *
-     * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-     * Note that these functions do not generally expose a restartable sequence. If you want to restart the iteration
-     * then you should make the convert the sequence (the Iterable) to a concrete collection before accessing the
-     * iterator.
+     * Alias for {@link LazySequences}, kept so existing code continues to compile.
      */
-    public static final class Lazy {
+    public static final class Lazy extends LazySequences {
         private Lazy() {
-        }
-
-        /**
-         * append: given the input sequence and an item, return a new, lazily-evaluated sequence containing the input with the item
-         * as the final element.
-         *
-         * @param value the item to be appended
-         * @param input the input sequence
-         * @param <T>   the type of the element in the input sequence
-         * @return a sequence containing all the elements of 'input' followed by 'value'
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Iterable<T> append(final T value, final Iterable<T> input) {
-            notNull(value, "Lazy.append(T,Iterable<T>)", "value");
-            notNull(input, "Lazy.append(T,Iterable<T>)", "input");
-            return new Iterable<T>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<T> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<T>() {
-                            private final Iterator<? extends T> iterator = input.iterator();
-                            private boolean hasMoreInput = iterator.hasNext();
-                            private boolean hasNotConsumedAppendee = true;
-
-                            public boolean hasNext() {
-                                hasMoreInput = iterator.hasNext();
-                                return hasMoreInput || hasNotConsumedAppendee;
-                            }
-
-                            public T next() {
-                                final T next;
-                                if (hasMoreInput) {
-                                    next = iterator.next();
-                                    hasMoreInput = iterator.hasNext();
-                                } else if (hasNotConsumedAppendee) {
-                                    next = value;
-                                    hasNotConsumedAppendee = false;
-                                } else
-                                    throw new NoSuchElementException("Lazy.append(T,Iterable<T>): cannot seek beyond the end of the sequence");
-                                return next;
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.append(T,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.append(T,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * append: given the input sequence and an item, return a new, lazily-evaluated sequence containing the input with the item
-         * as the final element.
-         *
-         * @param value the item to be appended
-         * @param <T>   the type of the element in the input sequence
-         * @return a sequence containing all the elements of 'input' followed by 'value'
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Function<Iterable<T>, Iterable<T>> append(final T value) {
-            notNull(value, "Lazy.append(T)", "value");
-            return input -> append(value, input);
-        }
-
-        /**
-         * See <A href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</A>
-         * This is a 1-to-1 transformation. Every element in the input sequence will be transformed into an element in the output sequence.
-         * map: (T -> U) -> T seq -> U seq
-         *
-         * @param <T>   the type of the element in the input sequence
-         * @param <U>   the type of the element in the output sequence
-         * @param f     a transformation function which takes a object of type A and returns an object, presumably related, of type B
-         * @param input a sequence to be fed into f
-         * @return a lazily-evaluated sequence of type B containing the transformed values.
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T, U> Iterable<U> map(final Function<? super T, ? extends U> f, final Iterable<T> input) {
-            notNull(f, "Lazy.map(Function<T,R>,Iterable<T>)", "f");
-            notNull(input, "Lazy.map(Function<T,R>,Iterable<T>)", "input");
-
-            return new Iterable<U>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<U> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<U>() {
-                            private final Iterator<? extends T> iterator = input.iterator();
-                            private boolean hasMoreInput = iterator.hasNext();
-
-                            public boolean hasNext() {
-                                hasMoreInput = iterator.hasNext();
-                                return hasMoreInput;
-                            }
-
-                            public U next() {
-                                final U next;
-                                if (hasMoreInput) {
-                                    next = f.apply(iterator.next());
-                                    hasMoreInput = iterator.hasNext();
-                                } else
-                                    throw new NoSuchElementException("Lazy.map(Function<T,R>,Iterable<T>): cannot seek beyond the end of the sequence");
-                                return next;
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.map(Function<T,R>,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.map(Function<T,R>,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</a>
-         * This is a 1-to-1 transformation. Every element in the input sequence will be transformed into an element in the output sequence.
-         * map: (T -> U) -> T seq -> U seq
-         *
-         * @param <T> the type of the element in the input sequence
-         * @param <U> the type of the element in the output sequence
-         * @param f   a transformation function which takes a object of type A and returns an object, presumably related, of type B
-         * @return a curried function that expects an input sequence which it feeds to the transformation f which returns a lazily-evaluated
-         * sequence of type U containing the transformed values.
-         * @see <a href="http://en.wikipedia.org/wiki/Currying">Currying</a>
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T, U> Function<Iterable<T>, Iterable<U>> map(final Function<? super T, ? extends U> f) {
-            notNull(f, "Lazy.map(Function<T,R>)", "f");
-            return input -> Lazy.map(f, input);
-        }
-
-        /**
-         * See <A href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</A>
-         * This is a 1-to-1 transformation. Every element in the input sequence will be transformed into an element in the output sequence.
-         * mapi: (Integer -> T -> U) -> T seq -> U seq
-         *
-         * @param <T>   the type of the element in the input sequence
-         * @param <U>   the type of the element in the output sequence
-         * @param f     a transformation function which takes a object of type A and returns an object, presumably related, of type B
-         * @param input a sequence to be fed into f
-         * @return a lazily-evaluated sequence of type B containing the transformed values.
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T, U> Iterable<U> mapi(final BiFunction<Integer, ? super T, ? extends U> f, final Iterable<T> input) {
-            notNull(f, "Lazy.mapi(BiFunction<Integer,U,V>,Iterable<U>)", "f");
-            notNull(input, "Lazy.mapi(BiFunction<Integer,U,V>,Iterable<U>)", "input");
-
-            return new Iterable<U>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<U> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<U>() {
-                            private final Iterator<? extends T> iterator = input.iterator();
-                            private boolean hasMoreInput = iterator.hasNext();
-                            private int counter;
-
-                            public boolean hasNext() {
-                                hasMoreInput = iterator.hasNext();
-                                return hasMoreInput;
-                            }
-
-                            public U next() {
-                                final U next;
-                                if (hasMoreInput) {
-                                    next = f.apply(counter++, iterator.next());
-                                    hasMoreInput = iterator.hasNext();
-                                } else
-                                    throw new NoSuchElementException("Lazy.mapi(BiFunction<Integer,U,V>,Iterable<U>): cannot seek beyond the end of the sequence");
-                                return next;
-
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.mapi(BiFunction<Integer,U,V>,Iterable<U>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.mapi(BiFunction<Integer,U,V>,Iterable<U>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</a>
-         * This is a 1-to-1 transformation. Every element in the input sequence will be transformed into an element in the output sequence.
-         * mapi: (int -> T -> U) -> T seq -> U seq
-         *
-         * @param <T> the type of the element in the input sequence
-         * @param <U> the type of the element in the output sequence
-         * @param f   a transformation function which takes a object of type A and returns an object, presumably related, of type B
-         * @return a curried function that expects an input sequence which it feeds to the transformation f which returns a lazily-evaluated
-         * sequence of type U containing the transformed values.
-         * @see <a href="http://en.wikipedia.org/wiki/Currying">Currying</a>
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T, U> Function<Iterable<T>, Iterable<U>> mapi(final BiFunction<Integer, ? super T, ? extends U> f) {
-            notNull(f, "Lazy.mapi(BiFunction<Integer,U,V>)", "f");
-            return input -> Lazy.mapi(f, input);
-        }
-
-        /**
-         * Concatenate two sequences and return a new sequence containing the concatenation.
-         *
-         * @param input1 first input sequence
-         * @param input2 second input sequence
-         * @param <T>    the type of the element in the input sequence
-         * @return a lazily-evaluated sequence containing the elements of the first sequence followed by the elements of the second sequence
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Iterable<T> concat(final Iterable<? extends T> input1, final Iterable<? extends T> input2) {
-            notNull(input1, "Lazy.concat(Iterable<T>,Iterable<T>)", "input1");
-            notNull(input2, "Lazy.concat(Iterable<T>,Iterable<T>)", "input2");
-
-            return new Iterable<T>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<T> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<T>() {
-                            private final Iterator<? extends T> _s1 = input1.iterator();
-                            private final Iterator<? extends T> _s2 = input2.iterator();
-
-                            public boolean hasNext() {
-                                return _s1.hasNext() || _s2.hasNext();
-                            }
-
-                            public T next() {
-                                if (_s1.hasNext()) return _s1.next();
-                                if (_s2.hasNext()) return _s2.next();
-                                throw new NoSuchElementException("Lazy.concat(Iterable<T>,Iterable<T>): cannot seek beyond the end of the sequence");
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.concat(Iterable<T>,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.concat(Iterable<T>,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Filter_(higher-order_function)">Filter</a>
-         *
-         * @param <T>       the type of the element in the input sequence
-         * @param predicate a filter function. This is passed each input element in turn and returns either true or false. If true then
-         *                  the input element is passed through to the output otherwise it is ignored.
-         * @param input     a sequence of objects
-         * @return a lazily-evaluated sequence which contains zero or more of the elements of the input sequence. Each element is included only if
-         * the filter function returns true for the element.
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Iterable<T> filter(final Predicate<? super T> predicate, final Iterable<T> input) {
-            notNull(predicate, "Lazy.filter(Predicate<T>,Iterable<T>)", "predicate");
-            notNull(input, "Lazy.filter(Predicate<T>,Iterable<T>)", "input");
-
-            return new Iterable<T>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<T> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<T>() {
-                            private final Iterator<T> _input = input.iterator();
-                            private final Predicate<? super T> _f = predicate;
-                            private T _next;
-
-                            public boolean hasNext() {
-                                while (isNull(_next) && // ie we haven't already read the next element
-                                        _input.hasNext()) {
-                                    final T next = _input.next();
-                                    if (_f.test(next)) {
-                                        _next = next;
-                                        return true;
-                                    }
-                                }
-                                return _next != null;
-                            }
-
-                            public T next() {
-                                if (hasNext()) {
-                                    final T next = _next;
-                                    _next = null;
-                                    return next;
-                                }
-                                throw new NoSuchElementException("Lazy.filter(Predicate<T>,Iterable<T>): cannot seek beyond the end of the sequence");
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.filter(Predicate<T>,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.filter(Predicate<T>,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Filter_(higher-order_function)">Filter</a>
-         *
-         * @param <T>       the type of the element in the input sequence
-         * @param predicate a filter function. This is passed each input element in turn and returns either true or false. If true then
-         *                  the input element is passed through to the output otherwise it is ignored.
-         * @return a lazily-evaluated sequence which contains zero or more of the elements of the input sequence. Each element is included only if
-         * the filter function returns true for the element.
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Function<Iterable<T>, Iterable<T>> filter(final Predicate<? super T> predicate) {
-            notNull(predicate, "Lazy.filter(Predicate<T>)", "predicate");
-            return input -> Lazy.filter(predicate, input);
-        }
-
-        /**
-         * choose: this is a map transformation with the difference being that the number of elements in the output sequence may
-         * be between zero and the number of elements in the input sequence.
-         * See <a href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</a>
-         * choose: (A -> B option) -> A list -> B list
-         *
-         * @param <T>     the type of the element in the input sequence
-         * @param <U>     the type of the element in the output sequence
-         * @param chooser map function. This transforms the input element into an Option
-         * @param input   input sequence
-         * @return a lazily-evaluated sequence of transformed elements, numbering less than or equal to the number of input elements
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T, U> Iterable<U> choose(final Function<? super T, Option<U>> chooser, final Iterable<T> input) {
-            notNull(chooser, "Lazy.choose(Function<A,Option<B>>,Iterable<A>)", "chooser");
-            notNull(input, "Lazy.choose(Function<A,Option<B>>,Iterable<A>)", "input");
-
-            return new Iterable<U>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<U> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<U>() {
-                            private final Iterator<T> _input = input.iterator();
-                            private final Function<? super T, Option<U>> _f = chooser;
-                            private Option<U> _next = Option.none();
-
-                            public boolean hasNext() {
-                                while (_next.isNone() && // ie we haven't already read the next element
-                                        _input.hasNext()) {
-                                    final Option<U> next = _f.apply(_input.next());
-                                    if (next.isSome()) {
-                                        _next = next;
-                                        return true;
-                                    }
-                                }
-                                return _next.isSome();
-                            }
-
-                            public U next() {
-                                if (hasNext()) {
-                                    final Option<U> next = _next;
-                                    _next = Option.none();
-                                    return next.get();
-                                }
-                                throw new NoSuchElementException("Lazy.choose(Function<T,Option<U>>,Iterable<T>): cannot seek beyond the end of the sequence");
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.choose(Function<T,Option<U>>,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.choose(Function<T,Option<U>>,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * choose: this is a map transformation with the difference being that the number of elements in the output sequence may
-         * be between zero and the number of elements in the input sequence.
-         * See <a href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</a>
-         * choose: (A -> B option) -> A list -> B list
-         *
-         * @param <T>     the type of the element in the input sequence
-         * @param <U>     the type of the element in the output sequence
-         * @param chooser map function. This transforms the input element into an Option
-         * @return a lazily-evaluated sequence of transformed elements, numbering less than or equal to the number of input elements
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T, U> Function<Iterable<T>, Iterable<U>> choose(final Function<? super T, Option<U>> chooser) {
-            notNull(chooser, "Lazy.choose(Function<A,Option<B>>)", "chooser");
-            return input -> Lazy.choose(chooser, input);
-        }
-
-        /**
-         * The init function, not dissimilar to list comprehensions, which is used to return a new finite sequence whose contents are
-         * determined by successive calls to the function f.
-         * init: (int -> T) -> int -> T seq
-         *
-         * @param <T>     the type of the element in the output sequence
-         * @param f       generator function used to produce the individual elements of the output sequence.
-         *                This function is called by init with the unity-based position of the current element in the output sequence being
-         *                produced. Therefore, the first time f is called it will receive a literal '1' as its argument; the second time
-         *                '2'; etc.
-         * @param howMany the number of elements in the output sequence
-         * @return a lazily-evaluated sequence which will contain no more than 'howMany' elements of type 'T' which were generated by the function 'f'
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Iterable<T> init(final Function<Integer, ? extends T> f, final int howMany) {
-            notNull(f, "Lazy.init(Function<Integer,T>,int)", "f");
-            if (howMany < 1)
-                throw new IllegalArgumentException("Lazy.init(Function<Integer,T>,int): howMany must be non-negative");
-
-            return new Iterable<T>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<T> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<T>() {
-                            private int _counter = 1;
-                            private final Function<Integer, ? extends T> _f = f;
-
-                            public boolean hasNext() {
-                                return _counter <= howMany;
-                            }
-
-                            public T next() {
-                                if (!hasNext())
-                                    throw new NoSuchElementException("Lazy.init(Function<Integer,T>,int): cannot seek beyond the end of the sequence");
-                                return _f.apply(_counter++);
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.init(Function<Integer,T>,int): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.init(Function<Integer,T>,int): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * The init function, not dissimilar to list comprehensions, which is used to return a new infinite sequence whose contents are
-         * determined by successive calls to the function f.
-         * init: (int -> T) -> T seq
-         *
-         * @param <T> the type of the element in the output sequence
-         * @param f   generator function used to produce the individual elements of the output sequence.
-         *            This function is called by init with the unity-based position of the current element in the output sequence being
-         *            produced. Therefore, the first time f is called it will receive a literal '1' as its argument; the second time
-         *            '2'; etc.
-         * @return a potentially infinite sequence containing elements of type 'T' which were generated by the function 'f'
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Iterable<T> init(final Function<Integer, ? extends T> f) {
-            notNull(f, "Lazy.init(Function<Integer,T>)", "f");
-
-            return new Iterable<T>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<T> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<T>() {
-                            private int _counter = 1;
-                            private final Function<Integer, ? extends T> _f = f;
-
-                            public boolean hasNext() {
-                                return true;
-                            }
-
-                            public T next() {
-                                return _f.apply(_counter++);
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.init(Function<Integer,T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.init(Function<Integer,T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</a>
-         * This is a 1-to-1 transformation. Every element in the input sequence will be transformed into a sequence of output elements.
-         * These sequences are concatenated into one final output sequence at the end of the transformation.
-         * map: (T -> U list) -> T list -> U list
-         *
-         * @param <T>   the type of the element in the input sequence
-         * @param <U>   the type of the element in the output sequence
-         * @param f     a transformation function which takes a object of type T and returns a sequence of objects, presumably related, of type U
-         * @param input a sequence to be fed into f
-         * @return a lazily-evaluated sequence of type U containing the concatenated sequences of transformed values.
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T, U> Iterable<U> flatMap(final Function<? super T, ? extends Iterable<U>> f, final Iterable<T> input) {
-            notNull(f, "Lazy.flatMap(Function<A,Iterable<B>>,Iterable<A>)", "f");
-            notNull(input, "Lazy.flatMap(Function<A,Iterable<B>>,Iterable<A>)", "input");
-
-            return new Iterable<U>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<U> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<U>() {
-                            private final Iterator<T> it = input.iterator();
-                            private List<U> cache = new ArrayList<>();
-                            private Iterator<U> cacheIterator = cache.iterator();
-
-                            public boolean hasNext() {
-                                return it.hasNext() || cacheIterator.hasNext();
-                            }
-
-                            public U next() {
-                                if (!hasNext())
-                                    throw new NoSuchElementException("Lazy.flatMap(Function<T,Iterable<U>>,Iterable<T>): cannot seek beyond the end of the sequence");
-                                if (cacheIterator.hasNext()) return cacheIterator.next();
-                                cache = StreamSupport.stream(f.apply(it.next()).spliterator(), false).collect(Collectors.toList());
-                                cacheIterator = cache.iterator();
-                                return cacheIterator.next();
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.flatMap(Function<T,Iterable<U>>,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.flatMap(Function<T,Iterable<U>>,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</a>
-         * This is a 1-to-1 transformation. Every element in the input sequence will be transformed into a sequence of output elements.
-         * These sequences are concatenated into one final output sequence at the end of the transformation.
-         * map: (T -> U list) -> T list -> U list
-         *
-         * @param <T> the type of the element in the input sequence
-         * @param <U> the type of the element in the output sequence
-         * @param f   a transformation function which takes a object of type T and returns a sequence of objects, presumably related, of type U
-         * @return a function returning a lazily-evaluated sequence of type U containing the concatenated sequences of transformed values.
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T, U> Function<Iterable<T>, Iterable<U>> flatMap(final Function<? super T, ? extends Iterable<U>> f) {
-            notNull(f, "Lazy.flatMap(Function<A,Iterable<B>>)", "f");
-            return input -> Lazy.flatMap(f, input);
-        }
-
-        /**
-         * skip: the converse of <tt>take</tt>. Given a list return another list containing those elements that follow the
-         * first 'howMany' elements. That is, if we skip(1,[1,2,3]) then we have [2,3]
-         *
-         * @param howMany a non-negative number of elements to be discarded from the input sequence
-         * @param input   the input sequence
-         * @param <T>     the type of the element in the input sequence
-         * @return a lazily-evaluated sequence containing the remaining elements after the first 'howMany' elements of 'list' or an empty list if more elements
-         * are skipped than are present in the 'list'
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Iterable<T> skip(final int howMany, final Iterable<T> input) {
-            if (howMany < 0)
-                throw new IllegalArgumentException("Lazy.skip(int,Iterable<T>): howMany must not be negative");
-            notNull(input, "Lazy.skip(int,Iterable<T>)", "input");
-
-            return new Iterable<T>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<T> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<T>() {
-                            private final Iterator<T> it = input.iterator();
-                            private boolean haveWeSkipped;
-
-                            public boolean hasNext() {
-                                if (haveWeSkipped) return it.hasNext();
-                                for (int i = 0; i < howMany; ++i)
-                                    if (it.hasNext()) it.next();
-                                    else return false;
-                                haveWeSkipped = true;
-                                return it.hasNext();
-                            }
-
-                            public T next() {
-                                if (!hasNext())
-                                    throw new NoSuchElementException("Lazy.skip(int,Iterable<T>): cannot seek beyond the end of the sequence");
-                                return it.next();
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.skip(int,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.skip(int,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * skip: the converse of <tt>take</tt>. Given a list return another list containing those elements that follow the
-         * first 'howMany' elements. That is, if we skip(1,[1,2,3]) then we have [2,3]
-         *
-         * @param <T>     the type of the element in the input sequence
-         * @param howMany a non-negative number of elements to be discarded from the input sequence
-         * @return a lazily-evaluated sequence containing the remaining elements after the first 'howMany' elements of 'list' or an empty list if more elements
-         * are skipped than are present in the 'list'
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Function<Iterable<T>, Iterable<T>> skip(final int howMany) {
-            if (howMany < 0)
-                throw new IllegalArgumentException("Lazy.skip(int): howMany must not be negative");
-            return input -> Lazy.skip(howMany, input);
-        }
-
-        /**
-         * skipWhile: the converse of <tt>takeWhile</tt>. Given a list return another list containing all those elements from,
-         * and including, the first element for which the predicate returns false. That is, if we skip(isOdd,[1,2,3]) then we have [2,3]
-         *
-         * @param <T>       the type of the element in the input sequence
-         * @param predicate ignore elements in the input while the predicate is true.
-         * @param input     the input sequence
-         * @return a lazily-evaluated sequence containing the remaining elements after and including the first element for which
-         * the predicate returns false
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Iterable<T> skipWhile(final Predicate<? super T> predicate, final Iterable<T> input) {
-            notNull(predicate, "Lazy.skipWhile(Predicate<T>,Iterable<T>)", "predicate");
-            notNull(input, "Lazy.skipWhile(Predicate<T>,Iterable<T>)", "input");
-
-            return new Iterable<T>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<T> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<T>() {
-                            private final Iterator<T> it = input.iterator();
-                            private boolean haveWeSkipped = false;
-                            private T next;
-                            private boolean haveWeConsumedNext = false;
-                            private boolean nextIsSet = false;
-
-                            public boolean hasNext() {
-                                if (haveWeSkipped) return it.hasNext();
-                                if (it.hasNext()) {
-                                    boolean hasNext;
-                                    while ((hasNext = it.hasNext()) && predicate.test(next = it.next())) ;
-                                    if (hasNext) {
-                                        nextIsSet = true;
-                                        haveWeSkipped = true;
-                                        return true;
-                                    } else return false;
-                                }
-                                haveWeSkipped = true;
-                                return false;
-                            }
-
-                            public T next() {
-                                if (!hasNext())
-                                    throw new NoSuchElementException("Lazy.skipWhile(Predicate<T>,Iterable<T>): cannot seek beyond the end of the sequence");
-                                if (haveWeConsumedNext && !nextIsSet) next = it.next();
-                                haveWeConsumedNext = true;
-                                nextIsSet = false;
-                                return next;
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.skipWhile(Predicate<T>,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.skipWhile(Predicate<T>,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * skipWhile: the converse of <tt>takeWhile</tt>. Given a list return another list containing all those elements from,
-         * and including, the first element for which the predicate returns false. That is, if we skip(isOdd,[1,2,3]) then we have [2,3]
-         *
-         * @param <T>       the type of the element in the input sequence
-         * @param predicate ignore elements in the input while the predicate is true.
-         * @return a lazily-evaluated sequence containing the remaining elements after and including the first element for which
-         * the predicate returns false
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Function<Iterable<T>, Iterable<T>> skipWhile(final Predicate<? super T> predicate) {
-            notNull(predicate, "Lazy.skipWhile(Predicate<T>)", "predicate");
-            return input -> Lazy.skipWhile(predicate, input);
-        }
-
-        /**
-         * take: given a sequence return another sequence containing the first 'howMany' elements
-         *
-         * @param howMany a positive number of elements to be returned from the input sequence
-         * @param input   the input sequence
-         * @param <T>     the type of the element in the input sequence
-         * @return a sequence containing the first 'howMany' elements of 'input'
-         * @throws java.util.NoSuchElementException if more elements are requested than are present in the input sequence
-         */
-        public static <T> Iterable<T> take(final int howMany, final Iterable<? extends T> input) {
-            if (howMany < 0)
-                throw new IllegalArgumentException("Lazy.take(int,Iterable<T>): howMany must not be negative");
-            notNull(input, "Lazy.take(int,Iterable<T>)", "input");
-
-            if (howMany == 0) return new ArrayList<>(0);
-
-            return new Iterable<T>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<T> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<T>() {
-                            private final Iterator<? extends T> it = input.iterator();
-                            private int howManyHaveWeRetrievedAlready;
-
-                            public boolean hasNext() {
-                                return howManyHaveWeRetrievedAlready < howMany && it.hasNext();
-                            }
-
-                            public T next() {
-                                if (howManyHaveWeRetrievedAlready >= howMany)
-                                    throw new java.util.NoSuchElementException("Lazy.take(int,Iterable<T>): cannot seek beyond the end of the sequence");
-                                final T next = it.next();
-                                howManyHaveWeRetrievedAlready++;
-                                return next;
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.take(int,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.take(int,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * take: given a sequence return another sequence containing the first 'howMany' elements
-         *
-         * @param <T>     the type of the element in the input sequence
-         * @param howMany a positive number of elements to be returned from the input sequence
-         * @return a sequence containing the first 'howMany' elements of 'list'
-         * @throws java.util.NoSuchElementException if more elements are requested than are present in the input sequence
-         */
-        public static <T> Function<Iterable<T>, Iterable<T>> take(final int howMany) {
-            if (howMany < 0)
-                throw new IllegalArgumentException("Lazy.take(int): howMany must not be negative");
-            return input -> Lazy.take(howMany, input);
-        }
-
-        /**
-         * takeWhile: the converse of <tt>takeWhile</tt>. Given a list return another list containing all those elements from,
-         * and including, the first element for which the predicate returns false. That is, if we skip(isOdd,[1,2,3]) then we have [2,3]
-         *
-         * @param <T>       the type of the element in the input sequence
-         * @param predicate ignore elements in the input while the predicate is true.
-         * @param input     the input sequence
-         * @return a lazily-evaluated sequence containing the remaining elements after and including the first element for which
-         * the predicate returns false
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Iterable<T> takeWhile(final Predicate<? super T> predicate, final Iterable<T> input) {
-            notNull(predicate, "Lazy.takeWhile(Predicate<T>,Iterable<T>)", "predicate");
-            notNull(input, "Lazy.takeWhile(Predicate<T>,Iterable<T>)", "input");
-
-            return new Iterable<T>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<T> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<T>() {
-                            private final Iterator<T> it = input.iterator();
-                            private boolean haveWeFinished;
-                            private T next;
-                            private boolean haveWeCheckedTheCurrentElement;
-
-                            public boolean hasNext() {
-                                if (!haveWeFinished) {
-                                    if (!haveWeCheckedTheCurrentElement) {
-                                        if (it.hasNext()) {
-                                            next = it.next();
-                                            if (predicate.test(next)) {
-                                                haveWeCheckedTheCurrentElement = true;
-                                                return true;
-                                            } else {
-                                                haveWeCheckedTheCurrentElement = true;
-                                                haveWeFinished = true;
-                                                return false;
-                                            }
-                                        } else {
-                                            haveWeFinished = true;
-                                            return false;
-                                        }
-                                    } else {
-                                        return true;
-                                    }
-                                } else {
-                                    return false;
-                                }
-                            }
-
-                            public T next() {
-                                if (!haveWeFinished) {
-                                    if (hasNext()) {
-                                        haveWeCheckedTheCurrentElement = false;
-                                        return next;
-                                    } else
-                                        throw new NoSuchElementException("Lazy.takeWhile(Predicate<T>,Iterable<T>): cannot seek beyond the end of the sequence");
-                                }
-                                throw new NoSuchElementException();
-                            }
-
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.takeWhile(Predicate<T>,Iterable<T>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.takeWhile(Predicate<T>,Iterable<T>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * takeWhile: the converse of <tt>takeWhile</tt>. Given a list return another list containing all those elements from,
-         * and including, the first element for which the predicate returns false. That is, if we skip(isOdd,[1,2,3]) then we have [2,3]
-         *
-         * @param <T>       the type of the element in the input sequence
-         * @param predicate ignore elements in the input while the predicate is true.
-         * @return a lazily-evaluated sequence containing the remaining elements after and including the first element for which
-         * the predicate returns false
-         * @see <a href="http://en.wikipedia.org/wiki/Lazy_evaluation">Lazy evaluation</a>
-         */
-        public static <T> Function<Iterable<T>, Iterable<T>> takeWhile(final Predicate<? super T> predicate) {
-            notNull(predicate, "Lazy.takeWhile(Predicate<T>)", "predicate");
-            return input -> Lazy.takeWhile(predicate, input);
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Unfold_(higher-order_function)">Unfold</a> and
-         * <a href="http://en.wikipedia.org/wiki/Anamorphism">Anamorphism</a>
-         * This is the converse of <tt>fold</tt>
-         * unfold: (b -> (a, b)) -> (b -> Bool) -> b -> [a]
-         */
-        public static <A, B> Iterable<A> unfold(final Function<? super B, Tuple2<A, B>> unspool, final Predicate<? super B> finished, final B seed) {
-            notNull(unspool, "Lazy.unfold(Function<B,Tuple2<A,B>>,Predicate<B>,B)", "unspooler");
-            notNull(finished, "Lazy.unfold(Function<B,Tuple2<A,B>>,Predicate<B>,B)", "finished");
-
-            return new Iterable<A>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<A> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<A>() {
-                            B next = seed;
-
-                            public boolean hasNext() {
-                                return !finished.test(next);
-                            }
-
-                            public A next() {
-                                if (!hasNext()) throw new NoSuchElementException();
-                                final Tuple2<A, B> t = unspool.apply(next);
-                                next = t._2();
-                                return t._1();
-                            }
-
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.unfold(Function<B,Tuple2<A,B>>,Predicate<B>,B): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.unfold(Function<B,Tuple2<A,B>>,Predicate<B>,B): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Unfold_(higher-order_function)">Unfold</a> and
-         * <a href="http://en.wikipedia.org/wiki/Anamorphism">Anamorphism</a>
-         * This is the converse of <tt>fold</tt>
-         * unfold: (b -> (a, b)) -> (b -> Bool) -> b -> [a]
-         */
-        public static <A, B> Functional.Lazy.WithSeed<A, B> unfold(final Function<? super B, Tuple2<A, B>> unspooler, final Predicate<? super B> finished) {
-            notNull(unspooler, "Lazy.unfold(Function<B,Tuple2<A,B>>,Predicate<B>)", "unspooler");
-            notNull(finished, "Lazy.unfold(Function<B,Tuple2<A,B>>,Predicate<B>)", "finished");
-
-            return seed -> Functional.Lazy.unfold(unspooler, finished, seed);
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Unfold_(higher-order_function)">Unfold</a> and
-         * <a href="http://en.wikipedia.org/wiki/Anamorphism">Anamorphism</a>
-         * This is the converse of <tt>fold</tt>
-         * unfold: (b -> (a, b)) -> (b -> Bool) -> b -> [a]
-         */
-        public static <A, B> Functional.Lazy.WithFinished<A, B> unfold(final Function<? super B, Tuple2<A, B>> unspooler) {
-            notNull(unspooler, "Lazy.unfold(Function<B,Tuple2<A,B>>)", "unspooler");
-            return finished -> seed -> Functional.Lazy.unfold(unspooler, finished, seed);
-        }
-
-        public interface WithSeed<A, B> {
-            Iterable<A> withSeed(B seed);
-        }
-
-        public interface WithFinished<A, B> {
-            Functional.Lazy.WithSeed<A, B> withFinished(Predicate<? super B> finished);
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Unfold_(higher-order_function)">Unfold</a>
-         * and <a href="http://en.wikipedia.org/wiki/Anamorphism">Anamorphism</a>
-         * This is the converse of <tt>fold</tt>
-         * unfold: (b -> (a, b)) -> (b -> Bool) -> b -> [a]
-         */
-        public static <A, B> Iterable<A> unfold(final Function<? super B, Option<Tuple2<A, B>>> unspooler, final B seed) {
-            notNull(unspooler, "Lazy.unfold(Function<B,Option<Tuple2<A,B>>>,B)", "unspooler");
-
-            return new Iterable<A>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<A> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<A>() {
-                            B next = seed;
-
-                            public boolean hasNext() {
-                                return unspooler.apply(next).isSome();
-                            }
-
-                            public A next() {
-                                final Option<Tuple2<A, B>> temp = unspooler.apply(next);
-                                if (temp.isNone()) throw new NoSuchElementException();
-                                next = temp.get()._2();
-                                return temp.get()._1();
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.unfold(Func,B): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.unfold(Func,B): This Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * This sequence generator returns a list of Range objects which split the interval [1-'howManyElements') into 'howManyPartitions' Range objects.
-         * If the interval cannot be divided exactly then the remainder is allocated evenly across the first
-         * 'howManyElements' % 'howManyPartitions' Range objects.
-         *
-         * @param howManyElements   defines the exclusive upper bound of the interval to be split
-         * @param howManyPartitions defines the number of Range objects to generate to cover the interval
-         * @return a list of Range objects
-         */
-        public static Iterable<Range<Integer>> partition(final int howManyElements, final int howManyPartitions) {
-            if (howManyElements <= 0)
-                throw new IllegalArgumentException("Lazy.partition(int,int): howManyElements must be positive");
-            if (howManyPartitions <= 0)
-                throw new IllegalArgumentException("Lazy.partition(int,int): howManyPartitions must be positive");
-            return partition(Functional.range(1), howManyElements, howManyPartitions);
-        }
-
-        /**
-         * This sequence generator returns a sequence of Range objects which split the interval [1-'howManyElements') into 'howManyPartitions'
-         * Range objects. If the interval cannot be divided exactly then the remainder is allocated evenly across the first
-         * 'howManyElements' % 'howManyPartitions' Range objects.
-         *
-         * @param generator         a function which generates members of the input sequence
-         * @param howManyElements   defines the exclusive upper bound of the interval to be split
-         * @param howManyPartitions defines the number of Range objects to generate to cover the interval
-         * @return a list of Range objects
-         */
-        public static <T> Iterable<Range<T>> partition(final Function<Integer, T> generator, final int howManyElements, final int howManyPartitions) {
-            notNull(generator, "Lazy.partition(Function<Integer,T>,int,int)", "generator");
-            if (howManyElements <= 0)
-                throw new IllegalArgumentException("Lazy.partition(Function<Integer,T>,int,int): howManyElements must be positive");
-            if (howManyPartitions <= 0)
-                throw new IllegalArgumentException("Lazy.partition(Function<Integer,T>,int,int): howManyPartitions must be positive");
-
-            final int size = howManyElements / howManyPartitions;
-            final int remainder = howManyElements % howManyPartitions;
-
-            assert size * howManyPartitions + remainder == howManyElements;
-
-            final Integer seed = 0;
-            final Function<Integer, Tuple2<T, Integer>> boundsCalculator = integer -> new Tuple2<>(
-                    generator.apply(1 + (integer * size + (integer <= remainder ? integer : remainder))),
-                    integer + 1);
-            final Predicate<Integer> finished = integer -> integer > howManyPartitions;
-
-            final Iterable<T> output = Lazy.unfold(boundsCalculator, finished, seed);
-
-            return new Iterable<Range<T>>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<Range<T>> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<Range<T>>() {
-                            final Iterator<T> iterator = output.iterator();
-                            T last = iterator.next();
-
-                            public boolean hasNext() {
-                                return iterator.hasNext();
-                            }
-
-                            public Range<T> next() {
-                                if (!iterator.hasNext())
-                                    throw new NoSuchElementException("Lazy.partition(Function<Integer,T>,int,int): cannot seek beyond the end of the sequence");
-                                final T next = iterator.next();
-                                final Range<T> retval = new Range<>(last, next);
-                                last = next;
-                                return retval;
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.partition(Function<Integer,T>,int,int): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.partition(Function<Integer,T>,int,int): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * Convolution of functions
-         * See <a href="http://en.wikipedia.org/wiki/Zip_(higher-order_function)">Zip</a>
-         *
-         * @param <A>      the type of the input sequence
-         * @param <B>      the result type of the first transformation
-         * @param <C>      the result type of the second transformation
-         * @param zipFunc1 the first transformation function
-         * @param zipFunc2 the second transformation function
-         * @param input    the input sequence
-         * @return a sequence of pairs. The first value of the pair is the result of the first transformation and the second value of the
-         * pair of the result of the second transformation.
-         */
-        public static <A, B, C> Iterable<Tuple2<B, C>> zip(final Function<? super A, B> zipFunc1, final Function<? super A, C> zipFunc2, final Iterable<? extends A> input) {
-            notNull(zipFunc1, "Lazy.zip(Function<A,B>,Function<A,B>,Iterable<A>)", "zipFunc1");
-            notNull(zipFunc2, "Lazy.zip(Function<A,B>,Function<A,B>,Iterable<A>)", "zipFunc2");
-            notNull(input, "Lazy.zip(Function<A,B>,Function<A,B>,Iterable<A>)", "input");
-
-            return new Iterable<Tuple2<B, C>>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<Tuple2<B, C>> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<Tuple2<B, C>>() {
-                            private final Iterator<? extends A> iterator = input.iterator();
-
-                            public boolean hasNext() {
-                                return iterator.hasNext();
-                            }
-
-                            public Tuple2<B, C> next() {
-                                if (!iterator.hasNext())
-                                    throw new NoSuchElementException("Lazy.zip(Function<A,B>,Function<A,C>,Iterable<A>): cannot seek beyond the end of the sequence");
-                                final A next = iterator.next();
-                                return new Tuple2<>(zipFunc1.apply(next), zipFunc2.apply(next));
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.zip(Function<A,B>,Function<A,C>,Iterable<A>): it is not possible to remove elements from this sequence");
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.zip(Function<A,B>,Function<A,C>,Iterable<A>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * Convolution of functions. That is, apply two transformation functions 'simultaneously' and return a list of pairs,
-         * each of which contains one part of the results.
-         *
-         * @param zipFunc1 the transformation function that generates the first value in the resultant pair
-         * @param zipFunc2 the transformation function that generates the second value in the resultant pair
-         * @param <A>      a type that all the elements in the input list extend and that both of the transformation functions accept as input
-         * @param <B>      the resulting type of the first transformation
-         * @param <C>      the resulting type of the second transformation
-         * @return a list of pairs containing the two transformed sequences
-         */
-        public static <A, B, C> Function<Iterable<? extends A>, Iterable<Tuple2<B, C>>> zip(final Function<? super A, B> zipFunc1, final Function<? super A, C> zipFunc2) {
-            notNull(zipFunc1, "Lazy.zip(Function<A,B>,Function<A,B>)", "zipFunc1");
-            notNull(zipFunc2, "Lazy.zip(Function<A,B>,Function<A,B>)", "zipFunc2");
-            return input -> Lazy.zip(zipFunc1, zipFunc2, input);
-        }
-
-        /**
-         * The Convolution operator
-         * See <a href="http://en.wikipedia.org/wiki/Zip_(higher-order_function)">Zip</a>
-         *
-         * @param input1 input sequence
-         * @param input2 input sequence
-         * @param <A>    the type of the element in the first input sequence
-         * @param <B>    the type of the element in the second input sequence
-         * @return list of pairs; the first element from each of the two input sequences is the first pair in the output sequence and so on,
-         * in order. If the sequences do not have the same number of elements then an exception is thrown.
-         * @throws java.lang.IllegalArgumentException if either input sequence is null or if the sequences have differing lengths.
-         */
-        public static <A, B> Iterable<Tuple2<A, B>> zip(final Iterable<? extends A> input1, final Iterable<? extends B> input2) {
-            notNull(input1, "Lazy.zip(Iterable<A>,Iterable<B>)", "input1");
-            notNull(input2, "Lazy.zip(Iterable<A>,Iterable<B>)", "input2");
-
-            return new Iterable<Tuple2<A, B>>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<Tuple2<A, B>> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<Tuple2<A, B>>() {
-                            private final Iterator<? extends A> l1_it = input1.iterator();
-                            private final Iterator<? extends B> l2_it = input2.iterator();
-
-                            public boolean hasNext() {
-                                return bothHaveNext();
-                            }
-
-                            public Tuple2<A, B> next() {
-                                if (!bothHaveNext())
-                                    throw new NoSuchElementException();
-                                return new Tuple2<>(l1_it.next(), l2_it.next());
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.zip(Iterable<A>,Iterable<B>): it is not possible to remove elements from this sequence");
-                            }
-
-                            private boolean bothHaveNext() {
-                                final boolean l1_it_hasNext = l1_it.hasNext();
-                                final boolean l2_it_hasNext = l2_it.hasNext();
-                                if (l1_it_hasNext != l2_it_hasNext)
-                                    throw new IllegalArgumentException("Lazy.zip(Iterable<A>,Iterable<B>): cannot zip two iterables with different lengths");
-                                return l1_it_hasNext;
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.zip(Iterable<A>,Iterable<B>): this Iterable does not allow multiple Iterators");
-                }
-            };
-        }
-
-        /**
-         * The Convolution operator
-         * See <a href="http://en.wikipedia.org/wiki/Zip_(higher-order_function)">Zip</a>
-         *
-         * @param input1 input sequence
-         * @param input2 input sequence
-         * @param input3 input sequence
-         * @param <A>    the type of the element in the first input sequence
-         * @param <B>    the type of the element in the second input sequence
-         * @param <C>    the type of the element in the third input sequence
-         * @return list of pairs; the first element from each of the two input sequences is the first pair in the output sequence and so on,
-         * in order. If the sequences do not have the same number of elements then an exception is thrown.
-         * @throws java.lang.IllegalArgumentException if either input sequence is null or if the sequences have differing lengths.
-         */
-        public static <A, B, C> Iterable<Tuple3<A, B, C>> zip3(final Iterable<? extends A> input1, final Iterable<? extends B> input2, final Iterable<? extends C> input3) {
-            notNull(input1, "Lazy.zip3(Iterable<A>,Iterable<B>,Iterable<C>)", "input1");
-            notNull(input2, "Lazy.zip3(Iterable<A>,Iterable<B>,Iterable<C>)", "input2");
-            notNull(input3, "Lazy.zip3(Iterable<A>,Iterable<B>,Iterable<C>)", "input3");
-
-            return new Iterable<Tuple3<A, B, C>>() {
-                private final AtomicBoolean haveCreatedIterator = new AtomicBoolean(false);
-
-                public Iterator<Tuple3<A, B, C>> iterator() {
-                    if (haveCreatedIterator.compareAndSet(false, true))
-                        return new Iterator<Tuple3<A, B, C>>() {
-                            private final Iterator<? extends A> l1_it = input1.iterator();
-                            private final Iterator<? extends B> l2_it = input2.iterator();
-                            private final Iterator<? extends C> l3_it = input3.iterator();
-
-                            public boolean hasNext() {
-                                return allHaveNext();
-                            }
-
-                            public Tuple3<A, B, C> next() {
-                                if (!allHaveNext())
-                                    throw new NoSuchElementException("Lazy.zip3(Iterable<A>,Iterable<B>,Iterable<C>): cannot seek beyond the end of the sequence");
-                                return new Tuple3<>(l1_it.next(), l2_it.next(), l3_it.next());
-                            }
-
-                            public void remove() {
-                                throw new UnsupportedOperationException("Lazy.zip3(Iterable<A>,Iterable<B>,Iterable<C>): it is not possible to remove elements from this sequence");
-                            }
-
-                            private boolean allHaveNext() {
-                                final boolean l1_it_hasNext = l1_it.hasNext();
-                                final boolean l2_it_hasNext = l2_it.hasNext();
-                                final boolean l3_it_hasNext = l3_it.hasNext();
-                                if (l1_it_hasNext != l2_it_hasNext || l1_it_hasNext != l3_it_hasNext)
-                                    throw new IllegalArgumentException("Lazy.zip3(Iterable<A>,Iterable<B>,Iterable<C>): cannot zip three iterables with different lengths");
-                                return l1_it_hasNext;
-                            }
-                        };
-                    else
-                        throw new UnsupportedOperationException("Lazy.zip3(Iterable<A>,Iterable<B>,Iterable<C>): this Iterable does not allow multiple Iterators");
-                }
-            };
         }
     }
 
     /**
-     * See <a href="http://en.wikipedia.org/wiki/Recursion_(computer_science)">Recursion</a>
-     * Recursive implementations of (some of) the algorithms contained herein
+     * Alias for {@link Recursive}, kept so existing code continues to compile.
      */
-    public static class Rec {
+    public static final class Rec extends Recursive {
         private Rec() {
-        }
-
-        /**
-         * See <A href="http://en.wikipedia.org/wiki/Filter_(higher-order_function)">Filter</A>
-         * This is a recursive implementation of filter.
-         * See <a href="http://en.wikipedia.org/wiki/Recursion_(computer_science)">Recursion</a>
-         *
-         * @param <A>       the type of the element in the input sequence
-         * @param predicate a filter function. This is passed each input element in turn and returns either true or false. If true then
-         *                  the input element is passed through to the output otherwise it is ignored.
-         * @return a sequence which contains zero or more of the elements of the input sequence. Each element is included only if
-         * the filter function returns true for the element.
-         */
-        public static <A> Iterable<A> filter(final Predicate<? super A> predicate, final Iterable<A> input) {
-            notNull(predicate, "Rec.filter(Predicate<A>,Iterable<A>)", "predicate");
-            notNull(input, "Rec.filter(Predicate<A>,Iterable<A>)", "input");
-            return filter(predicate, input.iterator(), new ArrayList<>());
-        }
-
-        private static <A> Iterable<A> filter(final Predicate<? super A> f, final Iterator<A> input, final Collection<A> accumulator) {
-            if (input.hasNext()) {
-                final A next = input.next();
-                if (f.test(next)) accumulator.add(next);
-                return filter(f, input, accumulator);
-            }
-            return accumulator;
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</a>
-         * This is a recursive implementation of the map function. It is a 1-to-1 transformation.
-         * Every element in the input sequence will be transformed into an element in the output sequence.
-         * map: (A -> B) -> A seq -> B seq
-         * See <a href="http://en.wikipedia.org/wiki/Recursion_(computer_science)">Recursion</a>
-         *
-         * @param <A>   the type of the element in the input sequence
-         * @param <B>   the type of the element in the output sequence
-         * @param f     a transformation function which takes a object of type A and returns an object, presumably related, of type B
-         * @param input a sequence to be fed into f
-         * @return a seq of type B containing the transformed values.
-         */
-        public static <A, B> Iterable<B> map(final Function<? super A, ? extends B> f, final Iterable<A> input) {
-            notNull(f, "Rec.map(Function<A,B>,Iterable<A>)", "f");
-            notNull(input, "Rec.map(Function<A,B>,Iterable<A>)", "input");
-            return map(f, input.iterator(), new ArrayList<>());
-        }
-
-        private static <A, B> Iterable<B> map(final Function<? super A, ? extends B> f, final Iterator<A> input, final Collection<B> accumulator) {
-            if (input.hasNext()) {
-                accumulator.add(f.apply(input.next()));
-                return map(f, input, accumulator);
-            }
-            return accumulator;
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Fold_(higher-order_function)">Fold</a>
-         * fold: (A -> B -> A) -> A -> B list -> A
-         * This is a recursive implementation of fold
-         * See <a href="http://en.wikipedia.org/wiki/Recursion_(computer_science)">Recursion</a>
-         *
-         * @param <A>          the type of the initialValue / seed
-         * @param <B>          the type of the element in the output sequence
-         * @param folder       the aggregation function
-         * @param initialValue the seed for the aggregation
-         * @return the aggregated value
-         */
-        public static <A, B> A fold(final BiFunction<? super A, ? super B, ? extends A> folder, final A initialValue, final Iterable<B> input) {
-            notNull(folder, "Rec.fold(BiFunction<A,B,A>,A,Iterable<B>)", "folder");
-            notNull(input, "Rec.fold(BiFunction<A,B,A>,A,Iterable<B>)", "input");
-            return fold(folder, initialValue, input.iterator());
-        }
-
-        private static <A, B> A fold(final BiFunction<? super A, ? super B, ? extends A> f, final A initialValue, final Iterator<B> input) {
-            if (input.hasNext()) {
-                final B next = input.next();
-                return fold(f, f.apply(initialValue, next), input);
-            }
-            return initialValue;
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Unfold_(higher-order_function)">Unfold</a>
-         * and <a href="http://en.wikipedia.org/wiki/Anamorphism">Anamorphism</a>
-         * unfold: (b -> (a, b)) -> (b -> Bool) -> b -> [a]
-         * This is a recursive implementation of unfold
-         * See <a href="http://en.wikipedia.org/wiki/Recursion_(computer_science)">Recursion</a>
-         */
-        public static <A, B> List<A> unfold(final Function<? super B, Tuple2<A, B>> unspooler, final Predicate<? super B> finished, final B seed) {
-            notNull(unspooler, "Rec.unfold(Function<B,Tuple2<A,B>>,Predicate<B>,B)", "unspooler");
-            notNull(finished, "Rec.unfold(Function<B,Tuple2<A,B>>,Predicate<B>,B)", "finished");
-            return unfold(unspooler, finished, seed, new ArrayList<>());
-        }
-
-        private static <A, B> List<A> unfold(final Function<? super B, Tuple2<A, B>> unspool, final Predicate<? super B> finished, final B seed, final List<A> accumulator) {
-            if (finished.test(seed)) return accumulator;
-            final Tuple2<A, B> p = unspool.apply(seed);
-            accumulator.add(p._1());
-            return unfold(unspool, finished, p._2(), accumulator);
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Unfold_(higher-order_function)">Unfold</a>
-         * and <a href="http://en.wikipedia.org/wiki/Anamorphism">Anamorphism</a>
-         * unfold: (b -> (a, b)) -> (b -> Bool) -> b -> [a]
-         * This is a recursive implementation of unfold
-         * See <a href="http://en.wikipedia.org/wiki/Recursion_(computer_science)">Recursion</a>
-         */
-        public static <A, B> List<A> unfold(final Function<? super B, Option<Tuple2<A, B>>> unspool, final B seed) {
-            return unfold(unspool, seed, new ArrayList<>());
-        }
-
-        private static <A, B> List<A> unfold(final Function<? super B, Option<Tuple2<A, B>>> unspool, final B seed, final List<A> accumulator) {
-            final Option<Tuple2<A, B>> p = unspool.apply(seed);
-            if (p.isNone()) return accumulator;
-            accumulator.add(p.get()._1());
-            return unfold(unspool, p.get()._2(), accumulator);
         }
     }
         /*
@@ -3369,105 +1837,18 @@ public final class Functional {
     }
 
     /**
-     * Implementations of the algorithms contained herein which return sets
-     * See <a href="http://en.wikipedia.org/wiki/Set_(computer_science)">Set</a>
+     * Alias for {@link SetOperations}, kept so existing code continues to compile.
      */
-    public static class Set {
+    public static final class Set extends SetOperations {
         private Set() {
-        }
-
-        /**
-         * Non-destructive wrapper for set intersection
-         *
-         * @param e1  input set
-         * @param e2  input set
-         * @param <E> the underlying base type of the two input sets
-         * @return a set containing those elements which are contained within both sets 'e1' and 'e2'
-         */
-        public static <E> java.util.Set<E> intersection(final java.util.Set<? extends E> e1, final java.util.Set<? extends E> e2) {
-            final java.util.Set<E> i = new HashSet<>(e1);
-            i.retainAll(e2);
-            return Collections.unmodifiableSet(i);
-        }
-
-        /**
-         * Non-destructive wrapper for set difference
-         *
-         * @param inSet    input set
-         * @param notInSet input set
-         * @param <E>      the underlying base type of the two input sets
-         * @return a set of those elements which are in 'inSet' and not in 'notInSet'
-         */
-        public static <E> java.util.Set<E> asymmetricDifference(final java.util.Set<? extends E> inSet, final java.util.Set<? extends E> notInSet) {
-            notNull(inSet, "Set.asymmetricDifference(Set<A>,Set<A>): input1 must not be null");
-            notNull(notInSet, "Set.asymmetricDifference(Set<A>,Set<A>): input2 must not be null");
-            final java.util.Set<E> i = new HashSet<>(inSet);
-            i.removeAll(notInSet);
-            return Collections.unmodifiableSet(i);
         }
     }
 
     /**
-     * Implementations of the algorithms contained herein in terms of 'fold'
-     * See <a href="http://en.wikipedia.org/wiki/Fold_(higher-order_function)">Fold</a>
+     * Alias for {@link InTermsOfFold}, kept so existing code continues to compile.
      */
-    public static class inTermsOfFold {
+    public static final class inTermsOfFold extends InTermsOfFold {
         private inTermsOfFold() {
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Map_(higher-order_function)">Map</a>
-         * This is a 1-to-1 transformation. Every element in the input sequence will be transformed into an element in the output
-         * sequence.
-         * map: (A -> B) -> A seq -> B list
-         *
-         * @param f   a transformation function which takes a object of type A and returns an object, presumably related, of type B
-         * @param l   a sequence to be fed into f
-         * @param <T> the type of the element in the input sequence
-         * @param <U> the type of the element in the output sequence
-         * @return a list of type B containing the transformed values.
-         * @see <a href="http://en.wikipedia.org/wiki/Fold_(higher-order_function)">Fold</a>
-         */
-        public static <T, U> List<T> map(final Function<? super U, ? extends T> f, final Iterable<U> l) {
-            return Functional.fold((BiFunction<List<T>, U, List<T>>) (state, o2) -> {
-                state.add(f.apply(o2));
-                return state;
-            }, l instanceof Collection<?> ? new ArrayList<>(((Collection<?>) l).size()) : new ArrayList<>(), l);
-        }
-
-        /**
-         * See <a href="http://en.wikipedia.org/wiki/Filter_(higher-order_function)">Filter</a>
-         *
-         * @param predicate a filter function. This is passed each input element in turn and returns either true or false. If true then
-         *                  the input element is passed through to the output otherwise it is ignored.
-         * @param l         a sequence of objects
-         * @param <T>       the type of the element in the input sequence
-         * @return a list which contains zero or more of the elements of the input sequence. Each element is included only if the filter
-         * function returns true for the element.
-         * @see <a href="http://en.wikipedia.org/wiki/Fold_(higher-order_function)">Fold</a>
-         */
-        public static <T> List<T> filter(final Predicate<? super T> predicate, final Iterable<T> l) {
-            return Functional.fold((BiFunction<List<T>, T, List<T>>) (ts, o) -> {
-                if (predicate.test(o)) ts.add(o);
-                return ts;
-            }, l instanceof Collection<?> ? new ArrayList<>(((Collection<?>) l).size()) : new ArrayList<>(), l);
-        }
-
-        /**
-         * The init function, not dissimilar to list comprehensions, which is used to return a new finite list whose contents are
-         * determined by successive calls to the function f.
-         * init: (int -> A) -> int -> A list
-         *
-         * @param f       generator function used to produce the individual elements of the output list. This function is called by init
-         *                with the unity-based position of the current element in the output list being produced. Therefore, the first time
-         *                f is called it will receive a literal '1' as its argument; the second time '2'; etc.
-         * @param howMany the number of elements in the output list
-         * @param <A>     the type of the element in the output sequence
-         * @return a list of 'howMany' elements of type 'T' which were generated by the function 'f'
-         * @see <a href="http://en.wikipedia.org/wiki/Fold_(higher-order_function)">Fold</a>
-         */
-        public static <A> List<A> init(final Function<Integer, ? extends A> f, final int howMany) {
-            return Functional.unfold(a -> a <= howMany ? Option.of(new Tuple2<>(f.apply(a), a + 1)) : Option.none(), 1);
         }
     }
 
@@ -3512,256 +1893,11 @@ public final class Functional {
         B orElse(final Function<? super A, ? extends B> elseClause);
     }
 
-    public static final class Matcher {
+    /**
+     * Alias for {@link Matching}, kept so existing code continues to compile.
+     */
+    public static final class Matcher extends Matching {
         private Matcher() {
-        }
-
-        /**
-         * Functional switch statement. Provide a sequence of Cases and a function which will be evaluated if none of the Cases are true.
-         *
-         * @param input       the value to be tested
-         * @param cases       sequence of Match objects
-         * @param defaultCase function to be evaluated if none of the Cases are true
-         * @param <A>         the type of the element passed to the predicate in the {@link Match}
-         * @param <B>         the type of the result
-         * @return the result of the appropriate Match or the result of the 'defaultCase' function
-         */
-        public static <A, B> WithMatches<A, B> findMatch(final A input) {
-            return cases -> defaultCase -> switchBetween(input, cases, defaultCase);
-        }
-
-        public interface WithMatches<A, B> {
-            WithDefaultCase<A, B> from(Matches<A, B> cases);
-        }
-
-        public interface WithDefaultCase<A, B> {
-            B orElse(Function<A, B> defaultCase);
-        }
-
-        public interface Matches<A, B> extends Iterable2<Match<A, B>> {
-            static <A, B> Matches<A, B> of(final java.lang.Iterable<Match<A, B>> it) {
-                if (it instanceof Matches) return (Matches<A, B>) it;
-                return new Matches<A, B>() {
-                    private final Iterable2<Match<A, B>> i = Iterable2.of(it);
-
-                    @Override
-                    public Iterator<Match<A, B>> iterator() {
-                        return null;
-                    }
-
-                    @Override
-                    public Iterable2<Match<A, B>> filter(final Predicate<? super Match<A, B>> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public <U> Iterable2<U> map(final Function<? super Match<A, B>, ? extends U> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public <U> Iterable2<U> mapi(final BiFunction<Integer, Match<A, B>, ? extends U> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public <U> Iterable2<U> choose(final Function<? super Match<A, B>, Option<U>> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public boolean exists(final Predicate<? super Match<A, B>> f) {
-                        return false;
-                    }
-
-                    @Override
-                    public boolean forAll(final Predicate<? super Match<A, B>> f) {
-                        return false;
-                    }
-
-                    @Override
-                    public <U> boolean forAll2(final BiPredicate<? super U, ? super Match<A, B>> f, final Iterable<U> input1) {
-                        return false;
-                    }
-
-                    @Override
-                    public <U> U fold(final BiFunction<? super U, ? super Match<A, B>, ? extends U> f, final U seed) {
-                        return null;
-                    }
-
-                    @Override
-                    public <K, V> Map<K, V> toDictionary(final Function<? super Match<A, B>, ? extends K> keyFn, final Function<? super Match<A, B>, ? extends V> valueFn) {
-                        return null;
-                    }
-
-                    @Override
-                    public Match<A, B> last() {
-                        return null;
-                    }
-
-                    @Override
-                    public Iterable2<Match<A, B>> sortWith(final Comparator<Match<A, B>> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public Iterable2<Match<A, B>> concat(final Iterable2<Match<A, B>> list2) {
-                        return null;
-                    }
-
-                    @Override
-                    public Option<Match<A, B>> find(final Predicate<? super Match<A, B>> f) {
-                        return i.find(f);
-                    }
-
-                    @Override
-                    public int findIndex(final Predicate<? super Match<A, B>> f) {
-                        return 0;
-                    }
-
-                    @Override
-                    public <U> Option<U> pick(final Function<? super Match<A, B>, Option<U>> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public <U> Iterable2<U> collect(final Function<? super Match<A, B>, ? extends Iterable<U>> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public Iterable2<Match<A, B>> take(final int howMany) {
-                        return null;
-                    }
-
-                    @Override
-                    public Iterable2<Match<A, B>> takeWhile(final Predicate<? super Match<A, B>> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public Iterable2<Match<A, B>> skip(final int howMany) {
-                        return null;
-                    }
-
-                    @Override
-                    public Iterable2<Match<A, B>> skipWhile(final Predicate<? super Match<A, B>> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public String join(final String delimiter) {
-                        return null;
-                    }
-
-                    @Override
-                    public Option<Match<A, B>> findLast(final Predicate<Match<A, B>> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public Tuple2<List<Match<A, B>>, List<Match<A, B>>> partition(final Predicate<? super Match<A, B>> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public <U> Iterable2<Tuple2<Match<A, B>, U>> zip(final Iterable2<? extends U> l2) {
-                        return null;
-                    }
-
-                    @Override
-                    public <U, V> Iterable2<Tuple3<Match<A, B>, U, V>> zip3(final Iterable<? extends U> l2, final Iterable<? extends V> l3) {
-                        return null;
-                    }
-
-                    @Override
-                    public <U> U in(final Function<Iterable2<Match<A, B>>, U> f) {
-                        return null;
-                    }
-
-                    @Override
-                    public <U> Map<U, List<Match<A, B>>> groupBy(final Function<? super Match<A, B>, ? extends U> keyFn) {
-                        return null;
-                    }
-
-                    @Override
-                    public List<Match<A, B>> toList() {
-                        return null;
-                    }
-
-                    @Override
-                    public java.util.Set<Match<A, B>> toSet() {
-                        return null;
-                    }
-                };
-            }
-        }
-
-        /**
-         * matcher: a Match builder function.
-         *
-         * @param predicate predicate
-         * @param result    the result function to be applied if the predicate evaluates to true
-         * @param <A>       the type of the element being passed to the predicate
-         * @param <B>       the type of the result of the transformation function
-         * @return a new Match object
-         */
-        public static <A, B> Match<A, B> matcher(final Predicate<A> predicate, final Function<A, B> result) {
-            notNull(predicate, "matcher(Predicate<A>,Function<A,B>)", "predicate");
-            notNull(result, "matcher(Predicate<A>,Function<A,B>)", "result");
-
-            return Match.of(predicate, result);
-        }
-
-        public static <A, B> Matches<A, B> matchers(final Match<A, B> match1) {
-            return Matches.of(Arrays.asList(match1));
-        }
-
-        public static <A, B> Matches<A, B> matchers(final Match<A, B> match1, final Match<A, B> match2) {
-            return Matches.of(Arrays.asList(match1, match2));
-        }
-
-        public static <A, B> Matches<A, B> matchers(final Match<A, B> match1, final Match<A, B> match2, final Match<A, B> match3) {
-            return Matches.of(Arrays.asList(match1, match2, match3));
-        }
-
-        public static <A, B> Matches<A, B> matchers(final Match<A, B> match1, final Match<A, B> match2, final Match<A, B> match3, final Match<A, B> match4) {
-            return Matches.of(Arrays.asList(match1, match2, match3, match4));
-        }
-
-        public static <A, B> Matches<A, B> matchers(final Match<A, B> match1, final Match<A, B> match2, final Match<A, B> match3, final Match<A, B> match4, final Match<A, B> match5) {
-            return Matches.of(Arrays.asList(match1, match2, match3, match4, match5));
-        }
-
-        private static final class Match<A, B> {
-            private final Predicate<A> check;
-            private final Function<A, B> result;
-
-            private Match(final Predicate<A> chk, final Function<A, B> res) {
-                this.check = chk;
-                this.result = res;
-            }
-
-            public static <A, B> Match<A, B> of(final Predicate<A> chk, final Function<A, B> res) {
-                return new Match<>(chk, res);
-            }
-
-            public boolean test(final A a) {
-                return check.test(a);
-            }
-
-            public B getResultsFor(final A a) {
-                return result.apply(a);
-            }
-        }
-
-        private static <A, B> B switchBetween(final A input, final Matches<A, B> cases, final Function<A, B> defaultCase) {
-            notNull(cases, "findMatch(A).from(Matches<A,B>).orElse(Function<A,B>)", "cases");
-            notNull(defaultCase, "findMatch(A).from(Matches<A,B>).orElse(Function<A,B>)", "defaultCase");
-            return cases
-                    .find(abMatch -> abMatch.test(input)).toVavrOption()
-                    .map(c -> c.getResultsFor(input))
-                    .getOrElse(() -> defaultCase.apply(input));
         }
     }
 
@@ -3799,17 +1935,15 @@ public final class Functional {
      * @throws NullPointerException if either of the parameters are null
      */
     public static <A, EX extends Exception> void forEach(final Stream<? extends A> input, final ConsumerWithExceptionDeclaration<? super A, EX> consumer) {
-        requireNonNull(consumer, "consumer must not be null");
-        final Spliterator<? extends A> spliterator = requireNonNull(input, "input must not be null").spliterator();
-        final Iterator<? extends A> iterator = Spliterators.iterator(spliterator);
 
-        while (iterator.hasNext()) {
+        requireNonNull(consumer, "consumer must not be null");
+        requireNonNull(input, "input must not be null").forEachOrdered(a -> {
             try {
-                consumer.accept(iterator.next());
+                consumer.accept(a);
             } catch (final Exception e) {
                 throw new EarlyExitException("There was an error that caused the consumer to fail.", e);
             }
-        }
+        });
     }
 
     public static <A, B, C> Stream<C> zip(final Stream<? extends A> a, final Stream<? extends B> b, final BiFunction<? super A, ? super B, ? extends C> zipper) {
@@ -3851,14 +1985,32 @@ public final class Functional {
         return StreamSupport.stream(input.spliterator(), false);
     }
 
-    private static <T> T notNull(final T t, final String functionName, final String parameterName) {
-        return notNull(t, functionName + ": " + parameterName + " must not be null");
+    private static <T> List<T> unmodifiable(final io.vavr.collection.Iterator<? extends T> values) {
+        return Collections.unmodifiableList(values.toJavaList());
     }
 
-    private static <T> T notNull(final T t, final String fullMessage) {
-        if (isNull(t)) throw new IllegalArgumentException(fullMessage);
-        return t;
+    private static <A, B> List<B> mapIndexed(final BiFunction<Integer, A, ? extends B> f, final Iterable<? extends A> input) {
+        return unmodifiable(io.vavr.collection.Iterator.<A>ofAll(input)
+                .zipWithIndex()
+                .map(elementAndIndex -> f.apply(elementAndIndex._2, elementAndIndex._1)));
     }
 
+    /**
+     * An unmodifiable copy, never a view: later changes to the caller's collection must not show through.
+     */
+    private static <T> List<T> unmodifiableCopyOf(final Collection<? extends T> input) {
+        return Collections.unmodifiableList(new ArrayList<>(input));
+    }
+
+    /**
+     * The index of the first element for which the predicate is false, or the size of the list if there is none.
+     * The predicate is evaluated in order and not beyond that element.
+     */
+    private static <T> int indexOfFirstFailure(final Predicate<? super T> predicate, final List<T> input) {
+        return IntStream.range(0, input.size())
+                .filter(i -> !predicate.test(input.get(i)))
+                .findFirst()
+                .orElse(input.size());
+    }
 
 }

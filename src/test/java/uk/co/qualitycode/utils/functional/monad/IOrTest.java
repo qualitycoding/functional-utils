@@ -1,6 +1,5 @@
 package uk.co.qualitycode.utils.functional.monad;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -394,9 +393,40 @@ class IOrTest {
     }
 
     @Nested
-    @Disabled
-    class Comparable {
+    class Fold {
+        @Test
+        void appliesTheLeftFunctionWhenOnlyLeftIsPresent() {
+            final java.lang.String folded = IOr.<Integer, java.lang.String>left(1).fold(l -> "left " + l, r -> "right " + r, (l, r) -> "both");
+
+            assertThat(folded).isEqualTo("left 1");
+        }
+
+        @Test
+        void appliesTheRightFunctionWhenOnlyRightIsPresent() {
+            final java.lang.String folded = IOr.<Integer, java.lang.String>right("x").fold(l -> "left " + l, r -> "right " + r, (l, r) -> "both");
+
+            assertThat(folded).isEqualTo("right x");
+        }
+
+        @Test
+        void appliesTheBothFunctionWhenBothArePresent() {
+            final java.lang.String folded = IOr.both(1, "x").fold(l -> "left", r -> "right", (l, r) -> l + r);
+
+            assertThat(folded).isEqualTo("1x");
+        }
+
+        @Test
+        void rejectsNullFunctions() {
+            final IOr<Integer, Integer> ior = IOr.both(1, 2);
+            assertThatNullPointerException().isThrownBy(() -> ior.fold(null, r -> r, (l, r) -> l))
+                    .withMessage("ifLeft must not be null");
+            assertThatNullPointerException().isThrownBy(() -> ior.fold(l -> l, null, (l, r) -> l))
+                    .withMessage("ifRight must not be null");
+            assertThatNullPointerException().isThrownBy(() -> ior.fold(l -> l, r -> r, null))
+                    .withMessage("ifBoth must not be null");
+        }
     }
+
 
     @Nested
     class HasValue {

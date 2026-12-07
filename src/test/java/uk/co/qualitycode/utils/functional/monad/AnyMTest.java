@@ -1,14 +1,6 @@
 package uk.co.qualitycode.utils.functional.monad;
 
-import io.vavr.Function1;
-import io.vavr.Function2;
-import io.vavr.Function3;
-import io.vavr.collection.HashMap;
-import io.vavr.collection.Map;
 import io.vavr.control.Either;
-import io.vavr.control.Option;
-import io.vavr.control.Try;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -19,30 +11,13 @@ import java.util.OptionalInt;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 
-import static java.util.Objects.isNull;
 import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.AssertionsForClassTypes.fail;
 
+/**
+ * Spike: monads over a common base type ({@link AnyM}) and a first monad transformer ({@link OptionalIntT}).
+ */
 class AnyMTest {
-
-    interface AnyM<T> {
-        <U> AnyM<U> map(final Function<T, U> f);
-
-        <U, M extends AnyM<U>> M flatMap(final Function<T, M> f);
-    }
-
-    @Test
-    @Disabled("This test doesn't work yet - the types aren't matching")
-    public void test() {
-        final Map<java.lang.String, java.lang.String> map = HashMap.of("key", "value");
-        final MyOption<java.lang.String> vvv = $(map.get("vvv"));
-//        final MyEither<Integer, String> strings = vvv.flatMap(s -> s.length() < 3 ? MyEither.right(s) : MyEither.left(s.length()));
-    }
-
-    private MyOption<java.lang.String> $(final Option<java.lang.String> a) {
-        return MyOption.of(a);
-    }
 
     private final Function<java.lang.String, MyEither<Exception, Integer>> intValue = s -> {
         try {
@@ -55,27 +30,40 @@ class AnyMTest {
     private final Function<Integer, OptionalInt> add20IfLessThan20 = i -> i == null || i > 20 ? OptionalInt.empty() : OptionalInt.of(i + 20);
 
     @Test
+    void anOptionIsBoundToAnEitherByConvertingItFirst() {
+        // flatMap cannot cross from Option to MyEither (the witnesses differ, so it does not compile);
+        // convert with a natural transformation, then bind within MyEither.
+        final Function<java.lang.String, MyEither<java.lang.String, java.lang.String>> shortOnly =
+                s -> s.length() < 3 ? MyEither.right(s) : MyEither.left("too long: " + s);
+
+        assertThat(MyEither.fromOption(Option.<java.lang.String>none(), "missing").flatMap(shortOnly))
+                .isEqualTo(MyEither.left("missing"));
+        assertThat(MyEither.fromOption(Option.of("ok"), "missing").flatMap(shortOnly))
+                .isEqualTo(MyEither.right("ok"));
+        assertThat(MyEither.fromOption(Option.of("long"), "missing").flatMap(shortOnly))
+                .isEqualTo(MyEither.left("too long: long"));
+    }
+
+    @Test
     void add20ToSmaller() {
         final OptionalIntT<Either<Exception, Integer>> result = intValue.apply("10").flatMapT(add20IfLessThan20::apply);
 
-        assertThat(result.isPresent()).isTrue();
-        assertThat(30).isEqualTo(result.getAsInt());
+        assertThat(result.toOptionalInt()).hasValue(30);
     }
 
     @Test
     void add20ToLarger() {
         final OptionalIntT<Either<Exception, Integer>> result = intValue.apply("100").flatMapT(add20IfLessThan20::apply);
 
-        result.ifPresent(i -> fail("Expected empty but received " + i));
+        assertThat(result.toOptionalInt()).isEmpty();
     }
 
     @Test
     void dontAdd() {
         final OptionalIntT<Either<Exception, Integer>> result = intValue.apply("string").flatMapT(add20IfLessThan20::apply);
 
-        assertThat(result.isPresent()).isFalse();
-        assertThat(result.liftM().isLeft()).isTrue();
-        assertThat(result.liftM().swap().get() instanceof NumberFormatException).isTrue();
+        assertThat(result.toOptionalInt()).isEmpty();
+        assertThat(result.liftM().getLeft()).isInstanceOf(NumberFormatException.class);
     }
 
     @Test
@@ -99,61 +87,6 @@ class AnyMTest {
         return is;
     }
 
-    @Test
-    void tryIt() {
-        final Try<Boolean> booleans = Try.of(() -> {
-            System.out.println("First try");
-//            throw new RuntimeException();
-            return true;
-        }).onFailure(h -> System.out.println("First failure")).
-                flatMap(i -> Try.of(() -> {
-                    throw new RuntimeException();
-//                    return true;
-                }).onFailure(j -> System.out.println("fn1 failure"))).
-                flatMap(k -> Try.of(() -> true).onFailure(l -> System.out.println("second onFailure")));
-    }
-
-    @Test
-    void currying() {
-        final Function2<Integer, Integer, Integer> sum = Integer::sum;
-        final Function1<Integer, Function1<Integer, Integer>> curriedSum = sum.curried();
-
-        final Function3<java.lang.String, Integer, Double, java.lang.String> fn3 = (a, b, c) -> Integer.toString(Integer.parseInt(a) + b + c.intValue());
-        final Function1<java.lang.String, Function1<Integer, Function1<Double, java.lang.String>>> curriedFn3 = fn3.curried();
-    }
-}
-
-class MyOption<T> /*implements AnyM<T> */ {
-    private final T t;
-
-    public MyOption(final T t) {
-        this.t = requireNonNull(t, "t must not be null");
-    }
-
-    public MyOption() {
-        t = null;
-    }
-
-    public static <T> MyOption<T> of(final Option<T> o) {
-        return o.isDefined() ? new MyOption<>(o.get()) : MyOption.empty();
-    }
-
-    private static <T> MyOption<T> empty() {
-        return new MyOption<>();
-    }
-
-    //    @Override
-    public <U> MyOption<U> map(final Function<T, U> f) {
-        if (isNull(t)) return MyOption.empty();
-        final U result = f.apply(t);
-        return result == null ? MyOption.empty() : new MyOption<>(result);
-    }
-
-//    @Override
-//    public <U, M extends AnyM<U>> M flatMap(final Function<T, M> f) {
-//        if (isNull(t)) return M.empty();
-//        return f.apply(t);
-//    }
 }
 
 class OptionalIntT<M /*extends Monad*/> {
@@ -169,6 +102,10 @@ class OptionalIntT<M /*extends Monad*/> {
         return optionalInt.isPresent();
     }
 
+    OptionalInt toOptionalInt() {
+        return optionalInt;
+    }
+
     int getAsInt() {
         return optionalInt.getAsInt();
     }
@@ -182,7 +119,16 @@ class OptionalIntT<M /*extends Monad*/> {
     }
 }
 
-class MyEither<L, R> /*implements AnyM<R>*/ {
+/**
+ * The spike's Either, completed as an {@link AnyM}. The left type is fixed by the witness, which is how a type with
+ * two parameters becomes a monad in its right-hand parameter.
+ */
+final class MyEither<L, R> implements AnyM<MyEither.Witness<L>, R> {
+    static final class Witness<L> {
+        private Witness() {
+        }
+    }
+
     private final Either<L, R> either;
 
     private MyEither(final Either<L, R> either) {
@@ -197,27 +143,48 @@ class MyEither<L, R> /*implements AnyM<R>*/ {
         return new MyEither<>(Either.right(r));
     }
 
-    OptionalIntT<Either<L, R>> flatMapT(final Function<? super R, OptionalInt> f) {
-        if (either.isLeft()) {
-            return new OptionalIntT<>(OptionalInt.empty(), either);
-        } else {
-            final OptionalInt result = f.apply(either.get());
-            return new OptionalIntT<>(result, either);
-        }
+    /**
+     * A natural transformation from Option: the way to move between monads, since flatMap cannot.
+     */
+    static <L, R> MyEither<L, R> fromOption(final Option<R> option, final L ifNone) {
+        return option.map(MyEither::<L, R>right).getOrElse(() -> left(ifNone));
     }
 
-//    @Override
-//    public <U> AnyM<U> map(final Function<R, U> f) {
-//        if (either.isRight())
-//            return right(f.apply(either.get()));
-//        return left(either.swap().get());
-//    }
+    static <L, R> MyEither<L, R> narrow(final AnyM<Witness<L>, R> m) {
+        return (MyEither<L, R>) m;
+    }
 
-//    @Override
-//    public <U, M extends AnyM<U>> M flatMap(final Function<R, M> f) {
-//        if (either.isRight())
-//            return f.apply(either.get());
-//        return M.empty(left(either.swap().get()));
-//    }
+    @Override
+    public <U> MyEither<L, U> unit(final U value) {
+        return right(value);
+    }
+
+    @Override
+    public <U> MyEither<L, U> flatMap(final Function<? super R, ? extends AnyM<Witness<L>, U>> f) {
+        return either.fold(MyEither::left, r -> narrow(f.apply(r)));
+    }
+
+    @Override
+    public <U> MyEither<L, U> map(final Function<? super R, ? extends U> f) {
+        return narrow(AnyM.super.map(f));
+    }
+
+    OptionalIntT<Either<L, R>> flatMapT(final Function<? super R, OptionalInt> f) {
+        return new OptionalIntT<>(either.fold(l -> OptionalInt.empty(), f::apply), either);
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        return o instanceof MyEither && either.equals(((MyEither<?, ?>) o).either);
+    }
+
+    @Override
+    public int hashCode() {
+        return either.hashCode();
+    }
+
+    @Override
+    public java.lang.String toString() {
+        return "My" + either;
+    }
 }
-

@@ -1,6 +1,5 @@
 package uk.co.qualitycode.utils.functional.monad;
 
-import org.assertj.core.api.IterableAssert;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import uk.co.qualitycode.utils.functional.Functional;
@@ -16,29 +15,69 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OptionTest {
     @Nested
     class Creation {
+        private final Object value = new Object();
+
         @Test
         void none() {
-            final Option<Object> actual = Option.none();
+            assertThat(Option.none().toVavrOption()).isEmpty();
         }
 
         @Test
         void ofObject() {
-            final Option<Object> actual = Option.of(new Object());
+            assertThat(Option.of(value).get()).isSameAs(value);
         }
 
         @Test
         void ofNullObject() {
-            final Option<Object> actual = Option.of((Object) null);
+            assertThat(Option.of((Object) null)).isEqualTo(Option.none());
         }
 
         @Test
         void ofOptional() {
-            final Option<Object> actual = Option.of(Optional.of(new Object()));
+            assertThat(Option.of(Optional.of(value))).isEqualTo(Option.of(value));
         }
 
         @Test
         void ofOption() {
-            final Option<Object> actual = Option.of(io.vavr.control.Option.of(new Object()));
+            assertThat(Option.of(io.vavr.control.Option.of(value))).isEqualTo(Option.of(value));
+        }
+    }
+
+    @Nested
+    class Equality {
+        @Test
+        void somesWithEqualValuesAreEqual() {
+            assertThat(Option.of("a"))
+                    .isEqualTo(Option.of("a"))
+                    .hasSameHashCodeAs(Option.of("a"));
+        }
+
+        @Test
+        void somesWithDifferentValuesAreNotEqual() {
+            assertThat(Option.of("a")).isNotEqualTo(Option.of("b"));
+        }
+
+        @Test
+        void nonesAreEqual() {
+            assertThat(Option.none())
+                    .isEqualTo(Option.none())
+                    .hasSameHashCodeAs(Option.none());
+        }
+
+        @Test
+        void someIsNotEqualToNone() {
+            assertThat(Option.of("a")).isNotEqualTo(Option.none());
+        }
+
+        @Test
+        void isNotEqualToTheWrappedVavrOption() {
+            assertThat(Option.of("a")).isNotEqualTo(io.vavr.control.Option.of("a"));
+        }
+
+        @Test
+        void describesItself() {
+            assertThat(Option.of(1)).hasToString("Some(1)");
+            assertThat(Option.none()).hasToString("None");
         }
     }
 
@@ -63,7 +102,7 @@ class OptionTest {
 
         @Test
         void noneToVavrOption() {
-            assertThat(Option.none().toVavrOption().isEmpty()).isTrue();
+            assertThat(Option.none().toVavrOption()).isEmpty();
         }
     }
 
@@ -96,8 +135,7 @@ class OptionTest {
 
 
             final Iterable2<Integer> choose = output.choose(Function.identity());
-            final IterableAssert<Integer> integerIterableAssert = assertThat(choose);
-            integerIterableAssert.containsExactlyElementsOf(expected);
+            assertThat(choose).containsExactlyElementsOf(expected);
         }
     }
 
@@ -109,8 +147,7 @@ class OptionTest {
         final Option<Integer> b = Option.of(100);
         final Option<Integer> c = Option.lift(plus, a, b);
 
-        assertThat(c.isSome()).isTrue();
-        assertThat(c.get()).isEqualTo(Integer.valueOf(110));
+        assertThat(c).isEqualTo(Option.of(110));
     }
 
     @Test
@@ -119,7 +156,7 @@ class OptionTest {
         final Option<Integer> b = Option.none();
         final Option<Integer> c = Option.lift(plus, a, b);
 
-        assertThat(c.isNone()).isTrue();
+        assertThat(c).isEqualTo(Option.none());
     }
 
     @Test
@@ -128,7 +165,12 @@ class OptionTest {
         final Option<Integer> b = Option.of(10);
         final Option<Integer> c = Option.lift(plus, a, b);
 
-        assertThat(c.isNone()).isTrue();
+        assertThat(c).isEqualTo(Option.none());
+    }
+
+    @Test
+    void optionLiftIsNoneWhenTheLiftedFunctionReturnsNull() {
+        assertThat(Option.lift((x, y) -> null, Option.of(1), Option.of(2))).isEqualTo(Option.none());
     }
 
     @Test
@@ -137,36 +179,32 @@ class OptionTest {
         final Option<Integer> b = Option.none();
         final Option<Integer> c = Option.lift(plus, a, b);
 
-        assertThat(c.isNone()).isTrue();
+        assertThat(c).isEqualTo(Option.none());
     }
 
     @Test
     void optionSomeCreatorTestValueType1() {
         final int expected = 10;
         final Option<Integer> a = Option.of(expected);
-        assertThat(a.isSome()).isTrue();
-        assertThat(a.isNone()).isFalse();
-        assertThat(a.get()).isEqualTo((Integer) expected);
+        assertThat(a).isEqualTo(Option.of(expected));
     }
 
     @Test
     void optionSomeCreatorTestStringType1() {
         final java.lang.String expected = "ll";
         final Option<java.lang.String> a = Option.of(expected);
-        assertThat(a.isSome()).isTrue();
-        assertThat(a.isNone()).isFalse();
-        assertThat(a.get()).isEqualTo(expected);
+        assertThat(a).isEqualTo(Option.of(expected));
     }
 
     @Test
     void optionOfTestValueType2() {
         final Option<?> actual = Option.of((io.vavr.control.Option<?>) null);
-        assertThat(actual.isNone()).isTrue();
+        assertThat(actual).isEqualTo(Option.none());
     }
 
     @Test
     void optionOfTestValueType3() {
         final Option<?> actual = Option.of((Optional<?>) null);
-        assertThat(actual.isNone()).isTrue();
+        assertThat(actual).isEqualTo(Option.none());
     }
 }

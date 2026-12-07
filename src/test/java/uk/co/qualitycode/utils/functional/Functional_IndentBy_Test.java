@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Collection;
 
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static uk.co.qualitycode.utils.functional.Functional.fold;
@@ -24,14 +25,14 @@ class Functional_IndentBy_Test {
 
     @Test
     void defaultParamsBehaviour_throwsWhenUnitOfIndentationIsNull() {
-        assertThatIllegalArgumentException()
+        assertThatNullPointerException()
                 .isThrownBy(() -> indentBy(0, null, "hhljj"))
                 .withMessage("indentBy(int,String,String): unitOfIndentation must not be null");
     }
 
     @Test
     void defaultParamsBehaviour_throwsWhenUnitOfIndentThisIsNull() {
-        assertThatIllegalArgumentException()
+        assertThatNullPointerException()
                 .isThrownBy(() -> indentBy(0, "d", null))
                 .withMessage("indentBy(int,String,String): indentThis must not be null");
     }
@@ -45,23 +46,15 @@ class Functional_IndentBy_Test {
 
     @Test
     void indentTest1() {
-        final int level = 5;
-        final String expectedResult = "     ";
+        final String expected = "     ";
+        final Collection<String> indentation = init(integer -> " ", 5);
 
-        String indentedName = "";
-        for (int i = 0; i < level; ++i) {
-            indentedName += " ";
-        }
-        assertThat(expectedResult).isEqualTo(indentedName);
+        assertThat(join("", indentation)).isEqualTo(expected);
+        final String folded = fold((state, str) -> state + str, "", indentation);
+        final String foldedViaUsing = using(indentation).in(l -> fold((state, str) -> state + str, "", l));
 
-        final Collection<String> indentation = init(integer -> " ", level);
-        assertThat("     ").isEqualTo(join("", indentation));
-
-        final String s = fold((state, str) -> state + str, "", indentation);
-        assertThat(expectedResult).isEqualTo(s);
-
-        final String s1 = using(indentation).in(l -> fold((state, str) -> state + str, "", l));
-        assertThat(expectedResult).isEqualTo(s1);
+        assertThat(folded).isEqualTo(expected);
+        assertThat(foldedViaUsing).isEqualTo(expected);
     }
 
     @Test
