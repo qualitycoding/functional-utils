@@ -329,12 +329,11 @@ public final class Functional {
      * @return a list of type B containing the transformed values.
      */
     public static <B> IntList map(final Func_T_int<? super B> f, final Iterable<B> input) {
-        final int[] output = input instanceof Collection<?> ? new int[((Collection<?>) input).size()] : new int[]{};
-        int pos = 0;
+        final java.util.stream.IntStream.Builder output = java.util.stream.IntStream.builder();
         for (final B b : input)
-            output[pos++] = f.apply(b);
+            output.add(f.apply(b));
 
-        return new IntList(output);
+        return new IntList(output.build().toArray());
     }
 
     /**
@@ -474,15 +473,14 @@ public final class Functional {
      * function returns true for the element.
      */
     public static IntList filter(final Predicate_int pred, final IntIterable input) {
-        final int[] output = input instanceof IntList ? new int[((IntList) input).size()] : new int[]{};
+        final java.util.stream.IntStream.Builder output = java.util.stream.IntStream.builder();
         final IntIterator iterator = input.iterator();
-        int pos = 0;
         while (iterator.hasNext()) {
             final int element = iterator.next();
             if (pred.test(element))
-                output[pos++] = element;
+                output.add(element);
         }
-        return new IntList(output, pos);
+        return new IntList(output.build().toArray());
     }
 
     /**
@@ -608,16 +606,15 @@ public final class Functional {
      * @return a list of transformed elements, numbering less than or equal to the number of input elements
      */
     public static IntList choose(final Func_int_Option_int f, final IntIterable input) {
-        final int[] results = input instanceof IntList ? new int[(((IntList) input).size())] : new int[]{};
+        final java.util.stream.IntStream.Builder results = java.util.stream.IntStream.builder();
         final IntIterator iterator = input.iterator();
-        int counter = 0;
         while (iterator.hasNext()) {
             final int a = iterator.next();
             final Option_int intermediate = f.apply(a);
             if (intermediate.isSome())
-                results[counter++] = intermediate.get();
+                results.add(intermediate.get());
         }
-        return new IntList(results, counter);
+        return new IntList(results.build().toArray());
     }
 
     /**
