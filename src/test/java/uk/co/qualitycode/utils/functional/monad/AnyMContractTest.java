@@ -31,13 +31,9 @@ abstract class AnyMContractTest<W> {
     protected abstract Stream<AnyM<W, Integer>> shapes();
 
     /**
-     * @return the "empty" or "failed" shape, which must short-circuit
-     */
-    protected abstract AnyM<W, Integer> shortCircuiting();
-
-    /**
-     * A function that produces both shapes depending on its input: a positive input {@code i} gives
-     * {@code pure(2 * i)}; zero and negative inputs give the short-circuiting shape.
+     * A function that produces a monad from an integer: a positive input {@code i} gives {@code pure(2 * i)}.
+     * Monads that can fail or be empty give their failing shape for zero and negative inputs, as the
+     * {@link ShortCircuitingAnyMContractTest} requires.
      */
     protected abstract Function<Integer, AnyM<W, Integer>> f();
 
@@ -95,12 +91,6 @@ abstract class AnyMContractTest<W> {
     }
 
     @Test
-    void zipWithShortCircuitsOnEitherSide() {
-        assertEquivalent(shortCircuiting().zipWith(pure(3), Integer::sum), shortCircuiting());
-        assertEquivalent(pure(2).zipWith(shortCircuiting(), Integer::sum), shortCircuiting());
-    }
-
-    @Test
     void flattenRemovesOneLevelOfNesting() {
         assertEquivalent(AnyM.flatten(pure(pure(7))), pure(7));
     }
@@ -114,11 +104,6 @@ abstract class AnyMContractTest<W> {
     @Test
     void sequenceOfNothingIsUnitOfTheEmptyList() {
         assertEquivalent(AnyM.<W, Integer>sequence(this::pure, Arrays.asList()), pure(io.vavr.collection.List.empty()));
-    }
-
-    @Test
-    void sequenceShortCircuits() {
-        assertEquivalent(AnyM.sequence(this::pure, Arrays.asList(pure(1), shortCircuiting(), pure(3))), shortCircuiting());
     }
 
     @Test
