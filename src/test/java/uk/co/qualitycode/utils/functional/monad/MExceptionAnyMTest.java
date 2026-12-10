@@ -7,7 +7,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class MExceptionAnyMTest extends AnyMContractTest<MException.Witness> {
+class MExceptionAnyMTest extends ShortCircuitingAnyMContractTest<MException.Witness> {
     private static MException<Integer> failure(final java.lang.String message) {
         return MException.toMException(() -> {
             throw new IllegalStateException(message);

@@ -3,7 +3,7 @@ package uk.co.qualitycode.utils.functional.monad;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-class OptionAnyMTest extends AnyMContractTest<Option.Witness> {
+class OptionAnyMTest extends ShortCircuitingAnyMContractTest<Option.Witness> {
     @Override
     protected <T> AnyM<Option.Witness, T> pure(final T value) {
         return Option.of(value);
