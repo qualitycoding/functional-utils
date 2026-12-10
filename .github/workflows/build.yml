@@ -44,6 +44,36 @@ jobs:
               summary.write(text.replace("\n", "\n\n") + "\n")
           print("::notice title=Tests and coverage::" + text.replace("%", "%25").replace("\n", "%0A"))
           PY
+      - name: List the lines and branches that tests do not reach
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          if not os.path.exists("target/site/jacoco/jacoco.xml"):
+              raise SystemExit(0)
+          def ranges(numbers):
+              out, start, prev = [], None, None
+              for n in numbers + [None]:
+                  if start is None:
+                      start = prev = n
+                  elif n is not None and n == prev + 1:
+                      prev = n
+                  else:
+                      out.append(str(start) if start == prev else "{}-{}".format(start, prev))
+                      start = prev = n
+              return ",".join(out)
+          report = ET.parse("target/site/jacoco/jacoco.xml").getroot()
+          rows = []
+          for package in report.iter("package"):
+              for source in package.iter("sourcefile"):
+                  missed = [int(l.get("nr")) for l in source.iter("line") if int(l.get("ci")) == 0 and int(l.get("mi")) > 0]
+                  partial = [int(l.get("nr")) for l in source.iter("line") if int(l.get("mb")) > 0]
+                  if missed or partial:
+                      rows.append((len(missed) + len(partial), "{}/{}: lines {} | branches {}".format(package.get("name").split("/")[-1], source.get("name"), ranges(missed) or "-", ranges(partial) or "-")))
+          rows.sort(key=lambda r: -r[0])
+          text = "\n".join(r[1] for r in rows)[:60000]
+          print("::notice title=Uncovered lines and branches::" + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          PY
       - name: Report build errors as an annotation
         if: failure()
         run: |
