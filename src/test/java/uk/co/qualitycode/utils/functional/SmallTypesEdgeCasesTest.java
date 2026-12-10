@@ -199,6 +199,13 @@ class SmallTypesEdgeCasesTest {
         assertThat(start.optionally(setValue, io.vavr.control.Option.<Integer>none()).value).isEqualTo(0);
     }
 
+    @Test
+    void anOptionalSetterBuilderIsItsOwnSelf() {
+        final Counter counter = new Counter(3);
+
+        assertThat(counter.self()).isSameAs(counter);
+    }
+
     private static final class Counter implements WithOptionalSetter<Counter> {
         private final int value;
 
