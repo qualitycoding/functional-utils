@@ -83,8 +83,8 @@ class EitherTest {
 
     @Test
     void foldHandlesEachShape() {
-        assertThat(RIGHT.fold(l -> "left " + l, r -> "right " + r)).isEqualTo("right 3");
-        assertThat(LEFT.fold(l -> "left " + l, r -> "right " + r)).isEqualTo("left bad");
+        assertThat(RIGHT.<java.lang.String>fold(l -> "left " + l, r -> "right " + r)).isEqualTo("right 3");
+        assertThat(LEFT.<java.lang.String>fold(l -> "left " + l, r -> "right " + r)).isEqualTo("left bad");
     }
 
     @Test
